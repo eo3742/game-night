@@ -227,7 +227,7 @@ const claudeCloud = db => {
 const fireCloud = cfg => {
   const base = cfg.url.replace(/\/+$/, ''), local = ['localhost', '127.0.0.1'].includes(new URL(base).hostname), root = `${base}/flip7v2/${cfg.code}`;
   const google = (host, path) => `${local ? base + '/' : 'https://'}${host}/v1/${path}?key=${encodeURIComponent(cfg.key)}`, KEY = 'flip7.auth.' + new URL(base).host;
-  let me = Store.json(Store.ls.get(KEY), null), H = null, streams = [], role = '', asks = {}, members = {}, known = false, closed = false, again = 0;
+  let me = Store.json(Store.ls.get(KEY), null), H = null, streams = [], role = '', asks = {}, members = {}, known = false, invite = null, closed = false, again = 0;
   const post = async (url, body, form) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? new URLSearchParams(body).toString() : JSON.stringify(body) }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error?.message || r.status), { http: r.status }); return j; };
   const keep = (id, refresh, uid, secs) => { me = { id, refresh, uid, exp: Date.now() + secs * 1000 }; Store.ls.set(KEY, JSON.stringify(me)); return id; };
   async function token(fresh) {
@@ -261,6 +261,9 @@ const fireCloud = cfg => {
       let r = own === me.uid ? 'owner' : await read('members/' + me.uid);
       if (!r) { await write('members/' + me.uid, 'viewer'); r = 'viewer'; }
       if (r === 'blocked') return H.fail('blocked');
+      // an editor link carries a secret that only the owner's page hands out. The database compares it, so the owner's phone can be closed
+      if (r === 'viewer' && cfg.inv && !cfg.watch) try { await write('keys/' + me.uid, cfg.inv); await write('members/' + me.uid, 'editor'); r = 'editor'; } catch (e) { if (!e.denied) throw e; }
+      if (r === 'owner') invite = await read('invite').catch(e => { if (e.denied) return null; throw e; });
       roleIs(r);
       if (r === 'viewer' && !cfg.watch) await write('asks/' + me.uid, String(cfg.who || 'Someone').slice(0, 30)).catch(() => {});
       const walk = (path, v) => { if (v == null) return; const parts = path.split('/').filter(Boolean); if (parts.length === 2) { if (typeof v === 'string') H.take(parts.join('/'), Store.json(v, null)); } else if (typeof v === 'object') for (const k of Object.keys(v)) walk([...parts, k].join('/'), v[k]); };
@@ -294,7 +297,7 @@ const fireCloud = cfg => {
       }
       throw new Error('too busy');
     },
-    get role() { return role; }, get asks() { return asks; }, get members() { return members; }, get known() { return known; }, get uid() { return me?.uid; },
+    get role() { return role; }, get asks() { return asks; }, get members() { return members; }, get known() { return known; }, get invite() { return invite; }, async open(code) { await write('invite', code); invite = code; }, get uid() { return me?.uid; },
     async allow(uid, r) { await write('members/' + uid, r); await write('asks/' + uid, null); }
   };
 };

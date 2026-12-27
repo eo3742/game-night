@@ -122,17 +122,28 @@ let whoThen; const whoAsk = f => { whoThen = f; dlg('who', `<h2>What's your name
 let asked = '';
 // with "Let helpers in without asking" on, this phone says yes by itself. Never to a device that was blocked, so it waits for that list first
 const letting = new Set();
+// turns the editor link on or off. If Firebase still has the older rules, this phone lets people in itself while the app is open
+async function openDoor(on) {
+  const L = Store.link; if (L?.role !== 'owner') return;
+  try { await L.open(on ? newCode() : null); dev.autoin = false; saveDev(); if (on) toast('Done. The link works even when your phone is closed.'); }
+  catch (e) { if (on && !e.denied) toast('That didn\'t go through. Check your connection and try again.'); else { dev.autoin = on; saveDev(); if (on) letAll(L); } }
+  if ($('share')) share();
+}
+const RULES = 'https://github.com/eo3742/game-night/blob/main/database.rules.json';
+function newRules() { dlg('newr', `<h2>One update in Firebase</h2><p>The older rules only let people in while your app is open. Do this once:</p><ol class="tips"><li>Copy the new rules with the button below.</li><li>In Firebase, open Realtime Database, then the Rules tab.</li><li>Delete what's there, paste, and tap Publish.</li><li>Come back here and tap "I've published them".</li></ol><p class="warn" id="newrmsg" role="status"></p><div class="stack">${btn('copyrules', 'Copy the new rules', 'main')}${btn('rulesdone', 'I\'ve published them', 'red')}${btn('close', 'Close', '', 'newr')}</div>`); }
+async function rulesDone() { await openDoor(true); if (Store.link?.invite) shut('newr'); else $('newrmsg').textContent = 'Firebase is still using the older rules. Make sure you tapped Publish, wait a few seconds, then try again.'; }
+async function copyRules() { try { const r = await fetch('database.rules.json', { cache: 'no-store' }); if (!r.ok) throw 0; await navigator.clipboard.writeText(await r.text()); toast('Rules copied.'); } catch { ask('Couldn\'t copy them', 'Open the rules page and copy them from there instead.', [['Copy the page\'s address', 'red', () => copy(RULES)]]); } }
 function letAll(L) {
   if (!L.known) return;
   for (const [id, n] of Object.entries(L.asks || {})) { if (L.members[id] === 'blocked' || letting.has(id)) continue; letting.add(id); L.allow(id, 'editor').then(() => { toast(`${n} can change scores now.`); }, () => {}).finally(() => { letting.delete(id); if ($('share') && !inClaude) share(); }); }
 }
 // tells the owner when someone wants to help keep score
-function knock() { const L = Store.link; if (L?.role !== 'owner') return; if (dev.autoin) return letAll(L); const a = Object.entries(L.asks || {}).filter(([id]) => L.members[id] !== 'blocked'), k = a.map(x => x[0]).join(); if (k && k !== asked) toast(`${a.at(-1)[1]} wants to help keep score.`, 'Decide', () => { shareMode = 'join'; share(); }); asked = k; if ($('share') && !inClaude) share(); }
+function knock() { const L = Store.link; if (L?.role !== 'owner') return; if (dev.autoin && !L.invite) return letAll(L); const a = Object.entries(L.asks || {}).filter(([id]) => L.members[id] !== 'blocked'), k = a.map(x => x[0]).join(); if (k && k !== asked) toast(`${a.at(-1)[1]} wants to help keep score.`, 'Decide', () => { shareMode = 'join'; share(); }); asked = k; if ($('share') && !inClaude) share(); }
 function crew() {
   const L = Store.link; if (shareMode !== 'join') return '';
   if (L?.role !== 'owner') return L?.role === 'editor' ? '<p class="muted">You can help score, but only the owner\'s phone can let other people in.</p>' : `<div class="alert2"><p class="warn"><b>Not connected yet, so nobody can be let in.</b> ${esc(net()[2])}</p>${btn('retry', 'Try again')}</div>`;
   const M = L.members || {}, A = L.asks || {};
-  return `<label class="set"><span>Let helpers in without asking<small>Anyone who opens the Help score code can change scores right away, while this app is open on your phone.</small></span><input type="checkbox" role="switch" data-autoin="1" ${dev.autoin ? 'checked' : ''}></label>${Object.keys(A).length ? `<h3>Waiting for your OK</h3><ul class="list">${Object.entries(A).map(([id, n]) => `<li class="row tint"><b class="grow">${esc(n)}</b>${btn('letin', 'Allow', 'main', id + ',editor')}${btn('letin', 'No', '', id + ',blocked')}</li>`).join('')}</ul>` : ''}${Object.values(M).includes('editor') ? `<p class="muted">${plural(Object.values(M).filter(r => r === 'editor').length, 'other device')} can change scores. ${btn('letout', 'Stop them all', 'link')}</p>` : ''}`;
+  return `<label class="set"><span>Let helpers in without asking<small>${L.invite ? 'Anyone who opens the Help score link can change scores right away. Your phone can be closed.' : dev.autoin ? 'Works only while this app is open on your phone, because Firebase still has the older rules.' : 'Anyone who opens the Help score link can change scores right away.'}</small></span><input type="checkbox" role="switch" data-autoin="1" ${L.invite || dev.autoin ? 'checked' : ''}></label>${dev.autoin && !L.invite ? `<div class="alert2">${btn('newrules', 'Make it work with my phone closed')}</div>` : ''}${Object.keys(A).length ? `<h3>Waiting for your OK</h3><ul class="list">${Object.entries(A).map(([id, n]) => `<li class="row tint"><b class="grow">${esc(n)}</b>${btn('letin', 'Allow', 'main', id + ',editor')}${btn('letin', 'No', '', id + ',blocked')}</li>`).join('')}</ul>` : ''}${Object.values(M).includes('editor') ? `<p class="muted">${plural(Object.values(M).filter(r => r === 'editor').length, 'other device')} can change scores. ${btn('letout', 'Stop them all', 'link')}</p>` : ''}`;
 }
 function cloud() {
   const c = dev.cloud;

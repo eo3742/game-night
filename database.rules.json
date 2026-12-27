@@ -11,8 +11,18 @@
           ".read": "auth != null && data.parent().child('owner').val() === auth.uid",
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
-            ".write": "auth != null && root.child('flip7v2/' + $group + '/owner').exists() && (root.child('flip7v2/' + $group + '/owner').val() === auth.uid || (auth.uid === $uid && !data.exists() && newData.val() === 'viewer'))",
+            ".write": "auth != null && root.child('flip7v2/' + $group + '/owner').exists() && (root.child('flip7v2/' + $group + '/owner').val() === auth.uid || (auth.uid === $uid && !data.exists() && newData.val() === 'viewer') || (auth.uid === $uid && newData.val() === 'editor' && data.val() !== 'blocked' && root.child('flip7v2/' + $group + '/invite').exists() && root.child('flip7v2/' + $group + '/keys/' + auth.uid).val() === root.child('flip7v2/' + $group + '/invite').val()))",
             ".validate": "newData.isString() && newData.val().matches(/^(viewer|editor|blocked)$/)"
+          }
+        },
+        "invite": {
+          ".read": "auth != null && data.parent().child('owner').val() === auth.uid",
+          ".write": "auth != null && data.parent().child('owner').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length >= 16 && newData.val().length <= 60"
+        },
+        "keys": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('flip7v2/' + $group + '/invite').exists() && newData.val() === root.child('flip7v2/' + $group + '/invite').val()"
           }
         },
         "asks": {

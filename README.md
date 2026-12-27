@@ -27,7 +27,7 @@ Without this, everything saves on one device only. To sync phones and TVs you ne
 6. In the score sheet: Menu > Cloud sync, paste the block, Turn on.
 7. Menu > Share the live scoreboard shows QR codes for viewers, a TV, and people who help score.
 
-**Who can do what:** the device that turns sync on is the owner. Anyone with a link can watch. Someone who opens the Help score link has to be allowed by the owner, on the owner's device, before they can change anything. The database checks this itself, so changing the page's code doesn't get around it. To let several people score at once, choose **All editors** in the Share menu. If a link gets out, Menu > Cloud sync > Make new links moves everything to a new address.
+**Who can do what:** the device that turns sync on is the owner. Anyone with a link can watch. Someone who opens the Help score link has to be allowed by the owner, on the owner's device, before they can change anything. The database checks this itself, so changing the page's code doesn't get around it. To skip the OK, turn on **Let helpers in without asking** (Menu > Let people help score): the Help score link then carries a secret that the database checks, so it works with the owner's phone closed. Turning it off, or **Stop them all**, ends that link. This needs the rules in `database.rules.json` from version 33 on. To let several people score at once, choose **All editors** in the Share menu. If a link gets out, Menu > Cloud sync > Make new links moves everything to a new address.
 
 The owner is that one browser. If its data is cleared, bring your scores back from a file or another device and turn sync on again.
 

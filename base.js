@@ -31,9 +31,10 @@ let asklink = null;
 function readHash() {
   const [m, data] = location.hash.slice(1).split('~');
   if (data && !inClaude && ['watch', 'tv', 'join'].includes(m)) {
-    const [url, code, key] = unb64(data).split('|');
+    const [url, code, key, inv0] = unb64(data).split('|'), inv = m === 'join' && /^[\w-]{16,60}$/.test(inv0 || '') ? inv0 : '';
+    if (inv && dev.cloud?.code === code && dev.cloud.url === url && !dev.cloud.watch && dev.cloud.inv !== inv) { dev.cloud = { ...dev.cloud, inv }; saveDev(); }   // already here, now with the editor link
     if (okUrl(url) && /^[\w-]{16,60}$/.test(code || '') && /^[\w-]{1,80}$/.test(key || '') && !(dev.cloud?.code === code && dev.cloud.url === url && (m !== 'join' || !dev.cloud.watch))) {
-      const link = { url: okUrl(url), code, key, watch: m !== 'join' };
+      const link = { url: okUrl(url), code, key, watch: m !== 'join', ...(inv ? { inv } : {}) };
       if (dev.cloud && !dev.cloud.watch) asklink = link; else { dev.cloud = link; dev.cur = ''; saveDev(); }      // this device has scores of its own online: ask before leaving them
     }
     history.replaceState(null, '', location.pathname + location.search + (m === 'join' ? '' : '#' + m));
