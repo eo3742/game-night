@@ -81,7 +81,7 @@ function drawGame(g) {
   if (!g) {
     const wait = !booted, n = liveGames().length;
     return put($('pad'), Store.ro || mode === 'watch' ? `<h2>${wait || Store.state === 'connecting' ? 'Connecting…' : 'No game yet'}</h2><p class="tellme">The scoreboard shows up here as soon as the scorekeeper starts a game.</p>`
-      : `${fan()}<h2>${wait ? 'Loading…' : 'Ready to play?'}</h2>${inClaude && booted && !Store.cloud && !sums().length ? '<p class="tellme"><b>Here to watch a game?</b> Claude only shows live scores to people who are signed in. Sign in to Claude in this browser, then open the link again. A free account works.</p>' : ''}${btn('setup', 'Start a game', 'red')}${n ? btn('tab', plural(n, 'unfinished game'), '', 'history') : ''}`);
+      : `${fan()}<h2>${wait ? 'Loading…' : 'Ready to play?'}</h2>${inClaude && booted && !Store.cloud && !sums().length ? '<p class="tellme"><b>Here to watch a game?</b> Claude only shows live scores to people who are signed in. Sign in to Claude in this browser, then open the link again. A free account works.</p>' : ''}${btn('setup', 'Start a game', 'red')}${!inClaude && booted && !dev.cloud && !Object.keys(Store.all('games')).length ? `<p class="tellme"><b>Don't see your games?</b> They're saved in the place you scored them. Bring them here once and they stay.</p>${btn('cloud', 'Get my games')}` : ''}${n ? btn('tab', plural(n, 'unfinished game'), '', 'history') : ''}`);
   }
   const on = keeps(g), n = GAMES.sides(g).length, R = g.rounds[g.r], pl = id => g.players.find(p => p.id === id);
   $('players').style.setProperty('--n', perRow(n));

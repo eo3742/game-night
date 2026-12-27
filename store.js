@@ -172,6 +172,8 @@ const Store = (() => {
     entries: () => Object.fromEntries(mem),
     // a full second copy under another name, all of it or none of it. False when it didn't fit; nothing else has changed then
     copyTo(space) { const head = 'flip7.v3.' + space + '.', made = []; let ok = true; const save = (k, v) => { made.push(head + k); ok = ls.set(head + k, v); return ok; }; for (const [p, d] of mem) if (!save('doc.' + p, JSON.stringify(d))) break; if (ok) save('schema', String(SCHEMA)); if (!ok) for (const k of made) ls.del(k); return ok; },
+    // adds what this device has to another score sheet's copy here, without replacing anything already in it. Connecting then sends whatever that one is missing
+    addTo(space) { const head = 'flip7.v3.' + space + '.', made = []; for (const [p, d] of mem) { const k = head + 'doc.' + p; if (p.startsWith('settings/') || ls.get(k) != null) continue; made.push(k); if (!ls.set(k, JSON.stringify(d))) { for (const m of made) ls.del(m); return false; } } if (ls.get(head + 'schema') == null) ls.set(head + 'schema', String(SCHEMA)); return true; },
     get stale() { return stale; }, get rev() { return rev; }, get old() { return old; }, get ro() { return ro; }, set ro(v) { ro = v; }, get state() { return state; }, get err() { return err; }, get last() { return last; }, get damaged() { return damaged; }, get busy() { return busy; }, get pending() { return out.size; }, get cloud() { return !!cloud; }, get link() { return cloud; }, COLS, SCHEMA
   };
 })();

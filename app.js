@@ -165,7 +165,20 @@ Object.assign(ACT, {
   newrules: newRules, rulesdone: rulesDone, copyrules: copyRules,
   helpers() { shareMode = 'join'; share(); },
   letout() { ask('Stop everyone else from scoring?', dev.autoin || Store.link?.invite ? 'They can still watch. This also turns off letting helpers in without asking.' : 'They can still watch.', [['Stop them', 'danger', async () => { try { if (Store.link.invite) await openDoor(false); dev.autoin = false; saveDev(); if (Store.link.invite) throw 0; if ($('share')) share(); for (const [id, r] of Object.entries(Store.link.members)) if (r === 'editor') await Store.link.allow(id, 'viewer'); } catch { toast('That didn\'t go through. Try again.'); } }]]); },
+  // opens a score sheet that was set up somewhere else, and takes along anything that was only saved here
+  getgames() {
+    const x = linkIn($('havelink').value), say = t => { $('havemsg').textContent = t; };
+    if (!x) return say('That isn\'t a link from this app. Copy the Help score link and paste all of it.'); if (x.bad) return say('Part of that link is missing. Copy it again.');
+    if (x.watch) return say('That\'s a link for watching only. Copy the Help score link instead.');
+    if (dev.cloud && !dev.cloud.watch && dev.cloud.code === x.link.code) return say('You already have that score sheet open.');
+    const n = Object.values(Store.all('games')).filter(g => !g.gone && !g.x).length, go = () => {
+      if (!dev.cloud?.watch && !Store.addTo(x.link.code)) return ask('Not enough room', 'This device is too full, so nothing was changed. Empty Recently deleted, then try again.', [], 'OK');
+      if (dev.cloud && !dev.cloud.watch) dev.mine = dev.cloud; dev.cloud = x.link; dev.cur = ''; saveDev(); location.reload();
+    };
+    n && !dev.cloud?.watch ? ask('Open your other games here?', `The ${plural(n, 'game')} on this device ${n === 1 ? 'is' : 'are'} added to them. Games in both places show up once.`, [['Open them', 'red', go]]) : go();
+  },
   sync() {
+    const pasted = linkIn($('fbconf').value); if (pasted) { $('havelink').value = $('fbconf').value; return ACT.getgames(); }
     const t = $('fbconf').value, u = okUrl(t.match(/databaseURL["']?\s*:\s*["'](https?:\/\/[^\s"',]+)/)?.[1] || t.match(/https?:\/\/[^\s"',]*(?:firebaseio\.com|firebasedatabase\.app)/)?.[0] || ''), key = t.match(/apiKey["']?\s*:\s*["']([\w-]+)["']/)?.[1] || t.match(/AIza[\w-]{20,}/)?.[0], say = x => { $('fbmsg').textContent = x; };
     if (!u) return say('There\'s no databaseURL in that. In Firebase, create the Realtime Database first, then copy the config again.'); if (!key) return say('There\'s no apiKey in that. Copy the whole firebaseConfig block.');
     const code = newCode(); if (!Store.copyTo(code)) return say('There isn\'t enough room on this device to turn on sync, so nothing was changed. Save a copy to a file, then empty Recently deleted and try again.'); dev.cloud = { url: u, code, key, watch: false, create: true }; saveDev(); location.reload();

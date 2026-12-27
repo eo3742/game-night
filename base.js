@@ -28,6 +28,12 @@ let hseg = 'games', vk = '', dice = [], seen = '', undo = { gid: '', past: [], f
 const b64 = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), unb64 = s => { try { return atob(s.replace(/-/g, '+').replace(/_/g, '/')); } catch { return ''; } };
 const okUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(x.hostname) ? x.origin : ''; } catch { return ''; } };
 let asklink = null;
+// a Help score, Watch or TV link that was pasted in. The home screen icon and the browser keep separate storage, and links never open in the icon, so pasting is the only way there
+function linkIn(text) {
+  const x = text.match(/#(watch|tv|join)~([\w-]+)/); if (!x) return null;
+  const [url, code, key, inv] = unb64(x[2]).split('|');
+  return okUrl(url) && /^[\w-]{16,60}$/.test(code || '') && /^[\w-]{1,80}$/.test(key || '') ? { watch: x[1] !== 'join', link: { url: okUrl(url), code, key, watch: false, ...(/^[\w-]{16,60}$/.test(inv || '') ? { inv } : {}) } } : { bad: true };
+}
 function readHash() {
   const [m, data] = location.hash.slice(1).split('~');
   if (data && !inClaude && ['watch', 'tv', 'join'].includes(m)) {
