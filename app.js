@@ -164,7 +164,7 @@ Object.assign(ACT, {
   async letin(v) { const [id, r] = v.split(','); try { await Store.link.allow(id, r); toast(r === 'editor' ? 'They can change scores now.' : 'They can\'t change scores.'); } catch { toast('That didn\'t go through. Check your connection and try again.'); } },
   letout() { ask('Stop everyone else from scoring?', 'They can still watch.', [['Stop them', 'danger', async () => { try { for (const [id, r] of Object.entries(Store.link.members)) if (r === 'editor') await Store.link.allow(id, 'viewer'); } catch { toast('That didn\'t go through. Try again.'); } }]]); },
   sync() {
-    const t = $('fbconf').value, u = okUrl(t.match(/https?:\/\/[^\s"',]+/)?.[0] || ''), key = t.match(/apiKey["']?\s*:\s*["']([\w-]+)["']/)?.[1] || t.match(/AIza[\w-]{20,}/)?.[0], say = x => { $('fbmsg').textContent = x; };
+    const t = $('fbconf').value, u = okUrl(t.match(/databaseURL["']?\s*:\s*["'](https?:\/\/[^\s"',]+)/)?.[1] || t.match(/https?:\/\/[^\s"',]*(?:firebaseio\.com|firebasedatabase\.app)/)?.[0] || ''), key = t.match(/apiKey["']?\s*:\s*["']([\w-]+)["']/)?.[1] || t.match(/AIza[\w-]{20,}/)?.[0], say = x => { $('fbmsg').textContent = x; };
     if (!u) return say('There\'s no databaseURL in that. In Firebase, create the Realtime Database first, then copy the config again.'); if (!key) return say('There\'s no apiKey in that. Copy the whole firebaseConfig block.');
     const code = newCode(); if (!Store.copyTo(code)) return say('There isn\'t enough room on this device to turn on sync, so nothing was changed. Save a copy to a file, then empty Recently deleted and try again.'); dev.cloud = { url: u, code, key, watch: false, create: true }; saveDev(); location.reload();
   },

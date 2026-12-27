@@ -1,6 +1,6 @@
 'use strict';
 // Keeps a copy of the app on the device so it opens with no internet. It never touches scores.
-const NAME = 'flip7-app-28', FILES = ['./', 'index.html', 'style.css', 'config.js', 'qrcode.js', 'games.js', 'core.js', 'store.js', 'fun.js', 'insight.js', 'personal.js', 'motion.js', 'base.js', 'screens.js', 'pads.js', 'setup.js', 'data.js', 'help.js', 'pages.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'fonts.css'];
+const NAME = 'flip7-app-29', FILES = ['./', 'index.html', 'style.css', 'config.js', 'qrcode.js', 'games.js', 'core.js', 'store.js', 'fun.js', 'insight.js', 'personal.js', 'motion.js', 'base.js', 'screens.js', 'pads.js', 'setup.js', 'data.js', 'help.js', 'pages.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'fonts.css'];
 let stuck = 0;
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('flip7-app-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
