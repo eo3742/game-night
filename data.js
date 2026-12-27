@@ -38,6 +38,7 @@ function checkImport(text, at) {
     for (const p of [...extras].sort((a, b) => b.startsWith('kinds/') - a.startsWith('kinds/'))) Store.put(p, good[p]);
     for (const p of lost) { const h = Store.get(p); Store.put(p, { ...(both(h, good[p]) ? F7.merge(h, good[p]) : good[p]), x: false, auto: undefined, keep: true }); }
     for (const p of fresher) { const h = Store.get(p); Store.put(p, both(h, good[p]) ? F7.merge(h, good[p]) : good[p]); }
+    { const f = good['settings/fair'], h = Store.get('settings/fair'); if (f && !(h?.from <= f.from)) Store.put('settings/fair', { from: f.from }); }   // game nights keep the points they were given
     done([lost.length && `Brought back ${plural(lost.length, 'game')}`, fresher.length && `updated ${plural(fresher.length, 'game')}`, ppl && `added ${plural(ppl, 'player')}`].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) + '.');
   });
   const back = () => safely('before going back to a backup', () => {
