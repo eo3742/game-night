@@ -227,7 +227,7 @@ const claudeCloud = db => {
 const fireCloud = cfg => {
   const base = cfg.url.replace(/\/+$/, ''), local = ['localhost', '127.0.0.1'].includes(new URL(base).hostname), root = `${base}/flip7v2/${cfg.code}`;
   const google = (host, path) => `${local ? base + '/' : 'https://'}${host}/v1/${path}?key=${encodeURIComponent(cfg.key)}`, KEY = 'flip7.auth.' + new URL(base).host;
-  let me = Store.json(Store.ls.get(KEY), null), H = null, streams = [], role = '', asks = {}, members = {}, closed = false, again = 0;
+  let me = Store.json(Store.ls.get(KEY), null), H = null, streams = [], role = '', asks = {}, members = {}, known = false, closed = false, again = 0;
   const post = async (url, body, form) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? new URLSearchParams(body).toString() : JSON.stringify(body) }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error?.message || r.status), { http: r.status }); return j; };
   const keep = (id, refresh, uid, secs) => { me = { id, refresh, uid, exp: Date.now() + secs * 1000 }; Store.ls.set(KEY, JSON.stringify(me)); return id; };
   async function token(fresh) {
@@ -265,7 +265,7 @@ const fireCloud = cfg => {
       if (r === 'viewer' && !cfg.watch) await write('asks/' + me.uid, String(cfg.who || 'Someone').slice(0, 30)).catch(() => {});
       const walk = (path, v) => { if (v == null) return; const parts = path.split('/').filter(Boolean); if (parts.length === 2) { if (typeof v === 'string') H.take(parts.join('/'), Store.json(v, null)); } else if (typeof v === 'object') for (const k of Object.keys(v)) walk([...parts, k].join('/'), v[k]); };
       await stream('data', m => { walk(m.path, m.data); if (m.path === '/') H.synced(); else H.live(); }, () => H.offline());
-      if (r === 'owner') { await stream('asks', m => { asks = tree(asks, m); H.note(); }); await stream('members', m => { members = tree(members, m); H.note(); }); }
+      if (r === 'owner') { await stream('asks', m => { asks = tree(asks, m); H.note(); }); await stream('members', m => { members = tree(members, m); known = true; H.note(); }); }
       else await stream('members/' + me.uid, m => { if (m.path !== '/') return; if (m.data === 'blocked' || m.data == null) { for (const s of streams) s.close(); roleIs(''); return H.fail('blocked'); } if (m.data !== role) roleIs(m.data); });
       clearTimeout(timer); timer = setTimeout(begin, Math.max(6e4, me.exp - Date.now() - 18e4));
     } catch (e) {
@@ -294,7 +294,7 @@ const fireCloud = cfg => {
       }
       throw new Error('too busy');
     },
-    get role() { return role; }, get asks() { return asks; }, get members() { return members; }, get uid() { return me?.uid; },
+    get role() { return role; }, get asks() { return asks; }, get members() { return members; }, get known() { return known; }, get uid() { return me?.uid; },
     async allow(uid, r) { await write('members/' + uid, r); await write('asks/' + uid, null); }
   };
 };
