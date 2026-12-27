@@ -1,0 +1,39 @@
+{
+  "rules": {
+    "flip7v2": {
+      "$group": {
+        ".validate": "$group.length >= 16",
+        "owner": {
+          ".read": "auth != null",
+          ".write": "auth != null && $group.length >= 16 && !data.exists() && newData.val() === auth.uid"
+        },
+        "members": {
+          ".read": "auth != null && data.parent().child('owner').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && root.child('flip7v2/' + $group + '/owner').exists() && (root.child('flip7v2/' + $group + '/owner').val() === auth.uid || (auth.uid === $uid && !data.exists() && newData.val() === 'viewer'))",
+            ".validate": "newData.isString() && newData.val().matches(/^(viewer|editor|blocked)$/)"
+          }
+        },
+        "asks": {
+          ".read": "auth != null && data.parent().child('owner').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && (root.child('flip7v2/' + $group + '/owner').val() === auth.uid || (auth.uid === $uid && root.child('flip7v2/' + $group + '/members/' + auth.uid).val() === 'viewer'))",
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          }
+        },
+        "data": {
+          ".read": "auth != null && (root.child('flip7v2/' + $group + '/owner').val() === auth.uid || root.child('flip7v2/' + $group + '/members/' + auth.uid).val() === 'viewer' || root.child('flip7v2/' + $group + '/members/' + auth.uid).val() === 'editor')",
+          "$kind": {
+            ".validate": "$kind.matches(/^(games|profiles|settings|kinds|setups|cups)$/)",
+            "$id": {
+              ".write": "auth != null && (root.child('flip7v2/' + $group + '/owner').val() === auth.uid || root.child('flip7v2/' + $group + '/members/' + auth.uid).val() === 'editor' && newData.exists())",
+              ".validate": "newData.isString() && newData.val().length <= 250000"
+            }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

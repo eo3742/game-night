@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flip 7 score sheet</title>
+<meta name="claude:search" content="A live scorekeeper for family game night: Flip 7, Uno, Five Crowns, Farkle, Phase 10, Yahtzee, Catan, Setback (Pitch), Pass the Pigs, Skip-Bo, Ticket to Ride, Golf, Rummikub, Hearts, Spades, Cribbage and more, plus games you make yourself. One person taps in scores while others watch on their own phones or a big-screen TV scoreboard, joining by QR code. It has saved players, unfinished games to resume, undo and redo, and a history, leaderboard, hall of fame and stats for each game, on a bright yellow and plum card-table look. Also called a score sheet, score tracker or score pad.">
+<meta name="theme-color" content="#ffc928" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#2b1040" media="(prefers-color-scheme:dark)">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<a class="skip" href="#pad">Skip to scoring</a>
+<p id="say" class="vh" role="status" aria-live="polite"></p>
+<main>
+<header><h1 id="title">Flip 7</h1><button id="net" data-act="net"></button><button data-act="new" id="newbtn">New game</button><button class="icon" data-act="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
+<p id="sub"></p>
+<div id="alert" role="status" hidden></div>
+<div class="bar4" role="tablist" id="tabs"><button role="tab" data-act="tab" data-v="game"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="10" height="14" rx="2" transform="rotate(-8 9 12.5)"/><path d="m15 6 3.6.6a1.6 1.6 0 0 1 1.3 1.9l-1.9 9.9a1.6 1.6 0 0 1-1.9 1.3l-1.6-.3"/></svg>Game</button><button role="tab" data-act="tab" data-v="board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.2 4.6 3.7 5M16 6h3.5c0 3-1.2 4.6-3.7 5M12 14v3.5M8.5 20h7"/></svg>Leaderboard</button><button role="tab" data-act="tab" data-v="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 20v-7M12 20V4M18.5 20v-11"/></svg>Stats</button><button role="tab" data-act="tab" data-v="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.3l3.5 2"/></svg>History</button></div>
+
+<div id="v-game" role="tabpanel" aria-label="Game">
+  <p id="turn"></p>
+  <div id="top"><div id="fixbar" hidden></div><div id="players" role="group" aria-label="Players and totals"></div></div>
+  <div class="cols"><section id="pad" class="card" aria-label="Score this player"></section><section id="sheet"></section></div>
+</div>
+<div id="v-board" class="view" role="tabpanel" aria-label="Leaderboard" hidden></div>
+<div id="v-stats" class="view" role="tabpanel" aria-label="Stats" hidden></div>
+<div id="v-history" class="view" role="tabpanel" aria-label="History" hidden></div>
+</main>
+<div id="tv" hidden></div>
+<div id="toast" role="status" popover="manual" hidden></div>
+<script src="config.js"></script>
+<script src="qrcode.js"></script>
+<script src="games.js"></script>
+<script src="core.js"></script>
+<script src="store.js"></script>
+<script src="fun.js"></script>
+<script src="insight.js"></script>
+<script src="personal.js"></script>
+<script src="motion.js"></script>
+<script src="base.js"></script>
+<script src="screens.js"></script>
+<script src="pads.js"></script>
+<script src="setup.js"></script>
+<script src="data.js"></script>
+<script src="help.js"></script>
+<script src="pages.js"></script>
+<script src="app.js"></script>
+</body></html>

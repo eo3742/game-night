@@ -1,0 +1,369 @@
+{
+ "flip7": {
+  "goal": 200,
+  "low": false,
+  "rules": {
+   "bonus": 15
+  }
+ },
+ "uno": {
+  "goal": 500,
+  "low": false,
+  "rules": {
+   "n_stack": false,
+   "n_keep": false,
+   "n_seven": false,
+   "n_jump": false,
+   "c_0": 0,
+   "c_1": 1,
+   "c_2": 2,
+   "c_3": 3,
+   "c_4": 4,
+   "c_5": 5,
+   "c_6": 6,
+   "c_7": 7,
+   "c_8": 8,
+   "c_9": 9,
+   "c_A": 20,
+   "c_W": 50
+  }
+ },
+ "crowns": {
+  "goal": 0,
+  "low": true,
+  "rules": {
+   "n_first": false,
+   "c_3": 3,
+   "c_4": 4,
+   "c_5": 5,
+   "c_6": 6,
+   "c_7": 7,
+   "c_8": 8,
+   "c_9": 9,
+   "c_10": 10,
+   "c_J": 11,
+   "c_Q": 12,
+   "c_K": 13,
+   "c_W": 20,
+   "c_X": 50
+  }
+ },
+ "farkle": {
+  "goal": 10000,
+  "low": false,
+  "rules": {
+   "ones": 300,
+   "kinds": "set",
+   "straight": 1500,
+   "pairs": 1500,
+   "four2": true,
+   "triples": 2500,
+   "open": 0,
+   "pen": 0
+  }
+ },
+ "phase10": {
+  "goal": 0,
+  "low": true,
+  "rules": {
+   "n_pick": false,
+   "n_skips": false,
+   "c_L": 5,
+   "c_H": 10,
+   "c_S": 15,
+   "c_W": 25
+  }
+ },
+ "yahtzee": {
+  "goal": 0,
+  "low": false,
+  "rules": {
+   "joker": "forced",
+   "extra": 100,
+   "top": 35
+  }
+ },
+ "pigs": {
+  "goal": 100,
+  "low": false,
+  "rules": {
+   "oink": "all",
+   "c_s": 1,
+   "c_r": 5,
+   "c_t": 5,
+   "c_n": 10,
+   "c_j": 15,
+   "c_rr": 20,
+   "c_tt": 20,
+   "c_nn": 40,
+   "c_jj": 60
+  }
+ },
+ "skipbo": {
+  "goal": 500,
+  "low": false,
+  "rules": {
+   "win": 25,
+   "card": 5
+  }
+ },
+ "tickets": {
+  "goal": 0,
+  "low": false,
+  "rules": {
+   "c_r1": 1,
+   "c_r2": 2,
+   "c_r3": 4,
+   "c_r4": 7,
+   "c_r5": 10,
+   "c_r6": 15,
+   "c_r8": 21,
+   "c_st": 4,
+   "c_lp": 10
+  }
+ },
+ "golf": {
+  "goal": 9,
+  "low": true,
+  "rules": {
+   "c_A": 1,
+   "c_2": -2,
+   "c_3": 3,
+   "c_4": 4,
+   "c_5": 5,
+   "c_6": 6,
+   "c_7": 7,
+   "c_8": 8,
+   "c_9": 9,
+   "c_10": 10,
+   "c_J": 10,
+   "c_K": 0,
+   "c_X": -2
+  }
+ },
+ "rummikub": {
+  "goal": 4,
+  "low": false,
+  "rules": {
+   "lay": 30,
+   "n_minute": false,
+   "c_1": 1,
+   "c_2": 2,
+   "c_3": 3,
+   "c_4": 4,
+   "c_5": 5,
+   "c_6": 6,
+   "c_7": 7,
+   "c_8": 8,
+   "c_9": 9,
+   "c_10": 10,
+   "c_11": 11,
+   "c_12": 12,
+   "c_13": 13,
+   "c_X": 30
+  }
+ },
+ "setback": {
+  "goal": 21,
+  "low": false,
+  "rules": {
+   "must": true,
+   "cap": false
+  }
+ },
+ "catan": {
+  "goal": 10,
+  "low": false,
+  "rules": {
+   "n_robber": false,
+   "n_bank": false
+  }
+ },
+ "stakes": {
+  "goal": 10000,
+  "low": false,
+  "rules": {
+   "ones": 300,
+   "kinds": "set",
+   "straight": 1500,
+   "pairs": 1500,
+   "four2": true,
+   "triples": 2500,
+   "open": 0,
+   "pen": 0
+  }
+ },
+ "hearts": {
+  "goal": 100,
+  "low": true,
+  "rules": {
+   "moon": false,
+   "n_nopass": false,
+   "c_b0": 1,
+   "c_b1": 13,
+   "c_b2": 26
+  }
+ },
+ "spades": {
+  "goal": 500,
+  "low": false,
+  "rules": {
+   "bids": false,
+   "bagpen": 100,
+   "n_break": false,
+   "c_b0": 10,
+   "c_b1": 1,
+   "c_b2": 100,
+   "c_b3": -100,
+   "c_b4": -100
+  }
+ },
+ "cribbage": {
+  "goal": 121,
+  "low": false,
+  "rules": {
+   "n_muggins": false,
+   "c_b0": 1,
+   "c_b1": 2,
+   "c_b2": 3,
+   "c_b3": 4,
+   "c_b4": 5,
+   "c_b5": 6,
+   "c_b6": 8,
+   "c_b7": 10,
+   "c_b8": 12
+  }
+ },
+ "gin": {
+  "goal": 100,
+  "low": false,
+  "rules": {
+   "split": false,
+   "gin": 25,
+   "under": 25,
+   "c_b0": 1,
+   "c_b1": 5,
+   "c_b2": 10,
+   "c_b3": 25
+  }
+ },
+ "rummy": {
+  "goal": 500,
+  "low": false,
+  "rules": {
+   "lay": 0,
+   "c_b0": 5,
+   "c_b1": 10,
+   "c_b2": 15,
+   "c_b3": -5,
+   "c_b4": -10,
+   "c_b5": -15
+  }
+ },
+ "euchre": {
+  "goal": 10,
+  "low": false,
+  "rules": {
+   "n_stick": false,
+   "c_b0": 1,
+   "c_b1": 2,
+   "c_b2": 4
+  }
+ },
+ "canasta": {
+  "goal": 5000,
+  "low": false,
+  "rules": {
+   "lay": true,
+   "c_b0": 5,
+   "c_b1": 10,
+   "c_b2": 20,
+   "c_b3": 50,
+   "c_b4": 100,
+   "c_b5": 300,
+   "c_b6": 500
+  }
+ },
+ "train": {
+  "goal": 13,
+  "low": true,
+  "rules": {
+   "c_b0": 1,
+   "c_b1": 2,
+   "c_b2": 3,
+   "c_b3": 4,
+   "c_b4": 5,
+   "c_b5": 10,
+   "c_b6": 50
+  }
+ },
+ "skyjo": {
+  "goal": 100,
+  "low": true,
+  "rules": {
+   "ender": false,
+   "c_b0": -2,
+   "c_b1": -1,
+   "c_b2": 0,
+   "c_b3": 1,
+   "c_b4": 2,
+   "c_b5": 3,
+   "c_b6": 4,
+   "c_b7": 5,
+   "c_b8": 6,
+   "c_b9": 7,
+   "c_b10": 8,
+   "c_b11": 9,
+   "c_b12": 10,
+   "c_b13": 11,
+   "c_b14": 12
+  }
+ },
+ "blitz": {
+  "goal": 75,
+  "low": false,
+  "rules": {
+   "c_b0": 1,
+   "c_b1": 5,
+   "c_b2": 10,
+   "c_b3": -2
+  }
+ },
+ "scrabble": {
+  "goal": 0,
+  "low": false,
+  "rules": {
+   "n_blank": false,
+   "n_dict": false,
+   "c_b0": 1,
+   "c_b1": 2,
+   "c_b2": 3,
+   "c_b3": 4,
+   "c_b4": 5,
+   "c_b5": 8,
+   "c_b6": 10,
+   "c_b7": 50
+  }
+ },
+ "qwirkle": {
+  "goal": 0,
+  "low": false,
+  "rules": {
+   "c_b0": 1,
+   "c_b1": 2,
+   "c_b2": 3,
+   "c_b3": 4,
+   "c_b4": 5,
+   "c_b5": 12,
+   "c_b6": 6
+  }
+ },
+ "cornhole": {
+  "goal": 21,
+  "low": false,
+  "rules": {
+   "c_b0": 1,
+   "c_b1": 3
+  }
+ }
+}

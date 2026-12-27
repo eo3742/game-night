@@ -1,0 +1,1 @@
+{ "name": "game-night-score-sheet", "version": "5.1.0", "private": true, "description": "A scorekeeper for family game night. No build step.", "scripts": { "test": "node tests/run.js" }, "devDependencies": { "playwright-core": "^1.50.0", "targaryen": "^3.1.0" } }
