@@ -129,7 +129,9 @@ function letAll(L) {
 // tells the owner when someone wants to help keep score
 function knock() { const L = Store.link; if (L?.role !== 'owner') return; if (dev.autoin) return letAll(L); const a = Object.entries(L.asks || {}).filter(([id]) => L.members[id] !== 'blocked'), k = a.map(x => x[0]).join(); if (k && k !== asked) toast(`${a.at(-1)[1]} wants to help keep score.`, 'Decide', () => { shareMode = 'join'; share(); }); asked = k; if ($('share') && !inClaude) share(); }
 function crew() {
-  const L = Store.link; if (L?.role !== 'owner' || shareMode !== 'join') return ''; const M = L.members || {}, A = L.asks || {};
+  const L = Store.link; if (shareMode !== 'join') return '';
+  if (L?.role !== 'owner') return L?.role === 'editor' ? '<p class="muted">You can help score, but only the owner\'s phone can let other people in.</p>' : `<div class="alert2"><p class="warn"><b>Not connected yet, so nobody can be let in.</b> ${esc(net()[2])}</p>${btn('retry', 'Try again')}</div>`;
+  const M = L.members || {}, A = L.asks || {};
   return `<label class="set"><span>Let helpers in without asking<small>Anyone who opens the Help score code can change scores right away, while this app is open on your phone.</small></span><input type="checkbox" role="switch" data-autoin="1" ${dev.autoin ? 'checked' : ''}></label>${Object.keys(A).length ? `<h3>Waiting for your OK</h3><ul class="list">${Object.entries(A).map(([id, n]) => `<li class="row tint"><b class="grow">${esc(n)}</b>${btn('letin', 'Allow', 'main', id + ',editor')}${btn('letin', 'No', '', id + ',blocked')}</li>`).join('')}</ul>` : ''}${Object.values(M).includes('editor') ? `<p class="muted">${plural(Object.values(M).filter(r => r === 'editor').length, 'other device')} can change scores. ${btn('letout', 'Stop them all', 'link')}</p>` : ''}`;
 }
 function cloud() {
