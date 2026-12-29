@@ -67,7 +67,7 @@ const F7 = (() => {
   const pts = e => {
     if (e?.no) return 0;
     if (!has(e) || e.b) return -(e?.pn || lost1(e)) || 0; if (e.lo) return 0;
-    if (e.t != null) return e.t;
+    if (e.t != null) return e.t + (e.mu ? 1 + (e.mn || 0) : 0);          // a typed score is their own cards; the pile keeps growing, so it's added on top
     let s = e.c.reduce((a, b) => a + b, 0);
     const m1 = e.mu ? [] : e.tk ? e.m.filter(m => !e.tk.includes(m)) : e.m; if (e.mu) s += 1 + (e.mn || 0);
     if (m1.includes('×2')) s *= 2;
@@ -88,7 +88,7 @@ const F7 = (() => {
   const adds = e => {
     if (!has(e)) return '';
     if (lost1(e)) return `Bust with the 1: ${[...e.c].sort((a, b) => b - a).join(' + ')} + ${e.dn} = −${lost1(e)}`; if (e.b) return 'Bust = 0';
-    if (e.t != null) return `${e.t} (typed)`;
+    if (e.t != null) return e.mu ? `${e.t} (typed) + ${1 + (e.mn || 0)} murder = ${pts(e)}` : `${e.t} (typed)`;
     const sum = e.c.reduce((a, b) => a + b, 0), M = e.mu ? [] : e.m.filter(m => !e.tk?.includes(m)), x2 = M.includes('×2'), plus = M.filter(m => m[0] === '+').sort((a, b) => a.slice(1) - b.slice(1));
     const cards = e.c.length ? [...e.c].sort((a, b) => b - a).join(' + ') : '0';
     let s = x2 && e.c.length > 1 ? `(${cards}) × 2` : x2 ? `${cards} × 2` : cards;

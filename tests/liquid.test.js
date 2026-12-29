@@ -32,6 +32,7 @@ w=R({a:E([10,3,1,5])});is(w,[19,0,0]);A.ok(F7.full(w.g,w.g.rounds[0]));w.g.p='a'
 is(R({a:E([10,3,1,5]),b:E([],{t:30}),c:E([9],{mu:true})}),[19,0,0]);is(R({a:E([10,1]),b:E([8]),c:E([9])},{hr:{only1:false}}),[11,8,9]);
 // finished games from before this rule keep their scores, unfinished ones follow the book
 {const g=mk();g.rounds[0].e={a:E([10,1]),b:E([8]),c:E([9])};delete g.rs.only1;A.equal(F7.total(rt({...g,status:'done',winner:'a'}),'b'),8);A.equal(F7.total(rt(rt({...g,status:'done',winner:'a'})),'b'),8);A.equal(F7.total(rt(g),'b'),0);}
+is(R({a:E([],{t:20,mu:true}),b:E([10],{m:['+4']}),c:E([],{t:9,m:['+8']})}),[23,10,9]);A.equal(F7.breakdown(E([],{t:20,mu:true,mn:2})).split(',')[0],'20 (typed) + 3 murder = 23');
 // plain Flip 7 is never changed by any of it
 {const g=F7.newGame(P,200,'a','dev','flip7');g.rounds[0].e={a:E([10,1]),b:E([8],{m:['+4']}),c:E([9])};const x=rt(g);is(P.map(p=>F7.total(x,p.id)),[11,12,9]);}
 {const x=R({a:E([5],{mu:true}),b:E([10],{m:['+4','×2']}),c:E([9])}).g,y=rt({...x,status:'done',winner:'a'}),S=F7.stats([F7.summary(y.id,y,prof)]).players,z=k=>S.find(p=>p.key===k);A.deepStrictEqual([z('a').murders,z('a').took,z('b').murdered,z('b').extra],[1,2,2,0]);A.deepStrictEqual(rt(x),x);}

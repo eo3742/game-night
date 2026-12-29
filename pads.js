@@ -28,7 +28,7 @@ function drawPad(g) {
   const pl = id => g.players.find(p => p.id === id), e = g.rounds[g.r].e[g.p] || F7.empty(), n = e.c.length, s = F7.step(g), W = F7.warnings(g, g.r, g.p, nm), d = g.rounds[g.r].d === g.p, ld = g.kind === F7.LD, one = ld && e.c.some(x => x > 1) && e.c.includes(1) && (g.hr?.minus ?? g.rs?.minus ?? true);
   const R = g.rounds[g.r], mid = ld && F7.murderer(R), M = mid && R.e[mid], pile = M ? F7.pileOf(R, M) : [], king = g.players.find(p => R.e[p.id]?.on), who1 = id => esc(nm(pl(id))), only = g.hr?.only1 ?? g.rs?.only1 ?? true;
   const notes = !ld ? [] : [
-    e.mu && !e.b ? `Murder the Modifiers: tap every bonus card in their pile. That's 1 point for the card, plus ${pile.length} for the pile.` : '',
+    e.mu && !e.b ? `Murder the Modifiers: tap every bonus card in their pile. That's 1 point for the card, plus ${pile.length} for the pile.${e.t != null ? ' These are added to the score you typed, so type only their number cards.' : ''}` : '',
     e.mu && e.b ? 'They busted, so their pile is gone. Tap the bonus cards they had already collected. Ones flipped after that stay with whoever got them.' : '',
     M && !e.mu && !M.b ? `${who1(mid)} has Murder the Modifiers, so bonus cards go to them, for 1 point each.` : '',
     M && !e.mu && M.b && e.tk ? `${who1(mid)} had already taken ${e.tk.join(' and ')}. If it was flipped after they busted, tap it again.` : '',

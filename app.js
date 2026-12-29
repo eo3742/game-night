@@ -11,7 +11,7 @@ const ACT = {
   pick: v => { const g = G(); if (!g || F7.def(g)?.teams || refused()) return; chose(g); soft(g => { g.p = v; }); },
   // quick scoring: the first key after moving to somebody starts their number again
   qkey(k) {
-    const g = G(), key = cellNow(g, g.p), e = R0(g); let v = qt.k === key ? qt.v : ''; if (qt.k !== key) { before = null; remember(g.p); if (k === 'back' || k === 'neg') v = !F7.has(e) || e.b ? '' : String(RAW(g, e) ? e.q ?? '' : e.lo ? e.t : F7.pts(e)); }
+    const g = G(), key = cellNow(g, g.p), e = R0(g); let v = qt.k === key ? qt.v : ''; if (qt.k !== key) { before = null; remember(g.p); if (k === 'back' || k === 'neg') v = !F7.has(e) || e.b ? '' : String(RAW(g, e) ? e.q ?? '' : e.lo || e.mu && e.t != null ? e.t : F7.pts(e)); }
     if (k === 'back') v = v.slice(0, -1); else if (k === 'neg') v = v[0] === '-' ? v.slice(1) : '-' + v; else if (v.replace('-', '').length < 7) v = (v === '0' ? '' : v === '-0' ? '-' : v) + k;
     qt = { k: key, v }; if (v === '-') { typedMsg = null; return draw(); } typeIn(v, g.p);
   },
@@ -84,8 +84,8 @@ const ACT = {
     hint = ''; typedMsg = null;
     act(g => {
       const R = g.rounds[g.r], e = entry(g), M = R.e[F7.murderer(R)];
-      if (e.mu) { const on = F7.pileOf(R, e).includes(v); for (const x of e.b ? [e] : Object.values(R.e)) x.m = x.m.filter(y => y !== v); if (!on) e.m = [...e.m, v]; e.t = null; return; }      // the pile, wherever each card was tapped
-      e.b = false; e.t = null;
+      if (e.mu) { const on = F7.pileOf(R, e).includes(v); for (const x of e.b ? [e] : Object.values(R.e)) x.m = x.m.filter(y => y !== v); if (!on) e.m = [...e.m, v]; return; }      // the pile, wherever each card was tapped
+      e.b = false; if (!M || M.b) e.t = null;                       // it goes to the pile, so a typed score stays as it is
       if (M?.b && M.m.includes(v)) { M.m = M.m.filter(y => y !== v); if (!e.m.includes(v)) e.m = [...e.m, v]; return; }       // it was flipped after the bust, so it was never in the pile
       e.m = e.m.includes(v) ? e.m.filter(x => x !== v) : [...e.m, v];
     });
@@ -97,7 +97,7 @@ const ACT = {
   late3(v) { act(g => { const e = entry(g); if (v) e.lb = true; else delete e.lb; }); },
   gavebox() { gaveBox(); },
   // Murder the Modifiers: whoever has the card collects everybody's bonus cards. There's only one, so it can only be with one person
-  murder() { hint = ''; typedMsg = null; act(g => { const E = g.rounds[g.r].e, e = entry(g), on = !e.mu; for (const x of Object.values(E)) delete x.mu; if (on) { e.mu = true; e.t = null; } }); },
+  murder() { hint = ''; typedMsg = null; act(g => { const E = g.rounds[g.r].e, e = entry(g), on = !e.mu; for (const x of Object.values(E)) delete x.mu; if (on) e.mu = true; }); },
   gavecard(v) { const [k, id] = v.split(','); act(g => { const on = F7.give(g, g.r, k, g.p, id), e = g.rounds[g.r].e[id]; if (!on && !e.by?.[k]) { delete e[k]; if (!F7.has(e) && !F7.special(e).length) delete g.rounds[g.r].e[id]; } }); gaveBox(); },
   freeze() { hint = ''; typedMsg = null; act(g => { const e = entry(g); if (e.f) { delete e.f; if (e.by) { delete e.by.f; if (!Object.keys(e.by).length) delete e.by; } } else e.f = true; }); },
   clear() { if (F7.def(G())?.teams) return act(g => { g.rounds[g.r].e = {}; GAMES.fix(g); }); if (F7.def(G())) return edit2(e => { for (const k of ['a', 'ph', 'w', 'q', 'z', 'en', 'bd', 'tr', 'hc', 'cy', 'jd', 'jr']) delete e[k]; e.b = false; e.t = null; }); hint = ''; typedMsg = null; act(g => { delete g.rounds[g.r].e[g.p]; }); },
@@ -220,7 +220,7 @@ function typeIn(text, pid) {
   }
   $('typed')?.removeAttribute('aria-invalid');
   if (o) edit2((e, g) => { delete e.a; delete e.z; e.b = false; e.t = v === '' ? null : +v; if (RAW(g, e)) { if (v === '') delete e.q; else e.q = +v; } }, key, pid);
-  else act(g => { if (pid) g.p = pid; const R = g.rounds[g.r].e, f = Object.fromEntries(F7.special(R[id]).map(k => [k, true])); if (R[id]?.by && Object.keys(f).length) f.by = R[id].by; if (v === '' && !Object.keys(f).length) delete R[id]; else R[id] = { ...F7.empty(), t: v === '' ? null : +v, ...f }; }, key);
+  else act(g => { if (pid) g.p = pid; const R = g.rounds[g.r].e, f = Object.fromEntries(F7.special(R[id]).map(k => [k, true])); if (R[id]?.by && Object.keys(f).length) f.by = R[id].by; const m = F7.murderer(g.rounds[g.r]) && R[id]?.m.length ? R[id].m : []; if (v === '' && !Object.keys(f).length && !m.length) delete R[id]; else R[id] = { ...F7.empty(), m, t: v === '' ? null : +v, ...f }; }, key);
   typedMsg = bad; draw(); say();
 }
 document.addEventListener('input', ev => { if (ev.target.id === 'typed') typeIn(ev.target.value); });
