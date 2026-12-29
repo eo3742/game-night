@@ -21,7 +21,7 @@ const FUN = (() => {
     return { games, rows, fair, todo, next: todo[0]?.kind || null, left: todo.length };
   }
   // everyone's place in one game, winners first
-  const placed = g => { if (g.kind !== 'flip7') { if (!GAMES.defs[g.kind]?.teams) return g.scores.map(s => ({ ...s, rank: g.winner && g.kind === 'catan' ? s.key === g.winner ? 1 : 1 + g.scores.filter(x => x.s > s.s || x.key === g.winner).length : s.rank })); return g.scores.map(s => ({ ...s, rank: g.winners.includes(s.key) ? 1 : 2 })); } return g.scores.map(s => ({ ...s, rank: 1 + g.scores.filter(x => x.s > s.s).length })); };
+  const placed = g => { if (!F7.isF7(g.kind)) { if (!GAMES.defs[g.kind]?.teams) return g.scores.map(s => ({ ...s, rank: g.winner && g.kind === 'catan' ? s.key === g.winner ? 1 : 1 + g.scores.filter(x => x.s > s.s || x.key === g.winner).length : s.rank })); return g.scores.map(s => ({ ...s, rank: g.winners.includes(s.key) ? 1 : 2 })); } return g.scores.map(s => ({ ...s, rank: 1 + g.scores.filter(x => x.s > s.s).length })); };
   // ---- how things are going lately ----
   // `sums` is one kind of game or every kind. Only finished games with two or more people count, and guests aren't listed.
   function lately(sums, now = Date.now()) {
@@ -65,6 +65,7 @@ const FUN = (() => {
   // ---- how to add up each game, in a few short steps ----
   const HOW = {
     flip7: ['Tap your number cards when your turn is over. Bonus cards go in too.', 'Got 7 different numbers? That\'s a Flip 7, and 15 extra points are added for you.', 'Got the same number twice? Tap Bust. You score 0 this round.', 'Someone froze you? Tap Frozen. You still keep your points.', 'Got a Flip 3 or a Second Chance? Tap those too, then tap who drew it. They don\'t change your score, but they count in stats.', 'Drew one and gave it to someone else? You can also tap "Gave a card away" on your own turn.', 'The first to 200 wins. If two people pass 200 together, the higher score wins.'],
+    liquid: ['Tap your number cards when your turn is over. Bonus cards go in too.', 'Got 7 different numbers? That\'s a Flip 7, and 15 extra points are added for you.', 'Got the same number twice? Tap Bust. You score 0 this round.', 'Got the 1 card? You flip one more card, then the round ends for everyone. If you bust on it, tap the number you got twice. You lose all your number cards\' points, and that card\'s too.', 'Kill a Card: keep it, then use it on anyone\'s turn to throw away one of their cards. Tap that card again to take it off, then tap Card killed.', 'Murder the Modifiers: that person loses their bonus cards. Tap Mods murdered and they come off for you.', 'Someone froze you, or you got a Flip 3? Tap those too. They don\'t change your score, but they count in stats.', 'There\'s no Second Chance in this one.', 'The first to 200 wins. If two people pass 200 together, the higher score wins.'],
     uno: ['Play until someone runs out of cards. Tap that person.', 'Add up the cards everyone else is still holding. All those points go to the winner.', 'Number cards are worth their number. Skip, Reverse and Draw 2 are 20. Wilds are 50.', 'The first to 500 wins.'],
     crowns: ['Add the cards left in your hand. Tap Went out if you have none.', 'Cards are worth their number. Jack is 11, queen 12, king 13.', 'The wild card changes each round and costs 20. Jokers cost 50.', 'After 11 rounds, the lowest score wins.'],
     farkle: ['Tap the dice you set aside. The app finds the most they\'re worth.', 'Tap Add. Do it again for each throw you keep.', 'Rolled nothing that scores? Tap Farkle. You get 0 for the turn.', 'When someone reaches 10,000, everyone else gets one last turn.'],
@@ -81,7 +82,7 @@ const FUN = (() => {
   };
   // questions people often have, offered as buttons
   const TRY = {
-    flip7: ['What does Second Chance do?', 'Who can I give Flip Three to?', 'Do I keep my points if I\'m frozen?'], uno: ['Can I stack Draw 2 cards?', 'When can I play a Wild Draw 4?', 'What if I forget to say Uno?'],
+    flip7: ['What does Second Chance do?', 'Who can I give Flip Three to?', 'Do I keep my points if I\'m frozen?'], liquid: ['What happens when I flip the 1?', 'When can I use Kill a Card?', 'What does Murder the Modifiers do?'], uno: ['Can I stack Draw 2 cards?', 'When can I play a Wild Draw 4?', 'What if I forget to say Uno?'],
     crowns: ['What is wild this round?', 'What counts as a run?', 'What happens after someone goes out?'], farkle: ['What if all 6 dice score?', 'Do I have to keep every die that scores?', 'Do 4 of a kind have to come in one roll?'],
     stakes: ['Can I continue if the last player Farkled?', 'What if the last player used all 6 dice?', 'Does the last player lose their points?'],
     phase10: ['Can I lay down my phase and hit in the same turn?', 'How does a Skip card work?', 'What are the 10 phases?'], yahtzee: ['Can I use a second Yahtzee as a full house?', 'How many times can I roll?', 'What if nothing fits?'],
@@ -100,7 +101,7 @@ const FUN = (() => {
     if (k === 'rummikub') { const rack = p => e(p.id)?.a ? e(p.id).a.reduce((s, t) => s + F7.def(g).worth[t], 0) : e(p.id)?.q ?? 0, w = P.find(p => e(p.id)?.w), less = w && rack(w) > 0 && P.filter(p => p !== w && F7.has(e(p.id)) && rack(p) < rack(w)); if (less?.length) out.push(`${w.name} is marked as the winner with ${rack(w)} left, but ${less.map(p => `${p.name} has ${rack(p)}`).join(' and ')}. The lowest should be the winner.`); }
     if (k === 'rummikub' && P.reduce((a, p) => a + (e(p.id)?.jd || 0), 0) > 2) out.push('More than 2 jokers were drawn this round. Most sets only have 2.');
     if (k === 'hearts' && sum !== 26 && sum !== 26 * (P.length - 1) && !(GAMES.rule(F7.def(g), 'moon') && sum === -26)) out.push(`The points should add up to 26. These add up to ${sum}.`);
-    if (k === 'flip7') for (const p of P) out.push(...F7.warnings(g, r, p.id, x => x.name));
+    if (F7.isF7(k)) for (const p of P) out.push(...F7.warnings(g, r, p.id, x => x.name));
     return [...new Set(out)];
   }
   return { table, placed, usual, lately, session, twins, together, HOW, how, doubts, tryAsking };

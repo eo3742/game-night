@@ -131,7 +131,7 @@ const GAMES = (() => {
   // ---- house rules: saved in the game as `hr`, only what differs from the usual rules ----
   const rule = (d, k) => { const o = d?.hr; if (o && o[k] !== undefined) return o[k]; return d?.opts?.find(x => x.k === k)?.v; };
   // every rule that can change for a game: its own list, then what each card is worth
-  const options = kind => { const d = G[kind]; if (!d) return kind === 'flip7' ? [{ k: 'bonus', t: 'Points for a Flip 7', v: 15, n: [0, 100] }] : [];
+  const options = kind => { const d = G[kind]; if (!d) return kind === 'flip7' || kind === 'liquid' ? [{ k: 'bonus', t: 'Points for a Flip 7', v: 15, n: [0, 100] }, ...(kind === 'liquid' ? [{ k: 'minus', t: 'Busting with the 1 card loses points', v: true }] : [])] : [];
     return [...(d.opts || []), ...(ROLL(kind) || kind === 'skipbo' || /^x-/.test(kind) ? [] : (d.cards || []).map(c => ({ k: 'c_' + c[0], t: String(c[1]), v: c[2], n: [-1000, 1000], card: true })))]; };
   const allowed = (x, v) => x.c ? x.c.some(c => c[0] === v) : x.n ? Number.isInteger(v) && v >= x.n[0] && v <= x.n[1] : typeof v === 'boolean';
   const cleanRules = (kind, hr) => {
@@ -215,7 +215,7 @@ const GAMES = (() => {
   const aim = g => of(g)?.span || of(g)?.low ? 0 : g.goal;
   // what a score needs to get on the leaderboard: the winning score that game was played to, or 0 when there isn't one
   // (low-score games, and games that end after so many rounds). Takes a game made by F7.summary.
-  const reach = g => g.kind === 'flip7' ? g.goal || 200 : g.g && aim(g.g) || 0;
+  const reach = g => g.kind === 'flip7' || g.kind === 'liquid' ? g.goal || 200 : g.g && aim(g.g) || 0;
   const rack = (e, d) => e?.a ? e.a.reduce((s, t) => s + d.worth[t], 0) : e?.q ?? null;
   // Points lost for the third Farkle in a row. The amount can be changed as a game goes on: it is kept with the round it was
   // changed in (`pen`), and holds until it is changed again. Earlier rounds keep the amount they were played with.

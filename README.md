@@ -1,6 +1,6 @@
 # Game night score sheet
 
-A scorekeeper for Flip 7, Uno, Five Crowns, Farkle, High Stakes Farkle, Phase 10, Yahtzee, Catan, Setback, Pass the Pigs, Skip-Bo, Ticket to Ride, Golf, Rummikub, Hearts, Spades, Cribbage, Gin Rummy, Rummy 500, Euchre, Canasta, Mexican Train, Skyjo, Dutch Blitz, Scrabble, Qwirkle and Cornhole, plus games you make yourself, that runs in any modern browser. It has no build step: these files are the full source.
+A scorekeeper for Flip 7, Flip 7 Liquid Death, Uno, Five Crowns, Farkle, High Stakes Farkle, Phase 10, Yahtzee, Catan, Setback, Pass the Pigs, Skip-Bo, Ticket to Ride, Golf, Rummikub, Hearts, Spades, Cribbage, Gin Rummy, Rummy 500, Euchre, Canasta, Mexican Train, Skyjo, Dutch Blitz, Scrabble, Qwirkle and Cornhole, plus games you make yourself, that runs in any modern browser. It has no build step: these files are the full source.
 
 ## Put it online (free)
 

@@ -10,7 +10,7 @@ function put(el, html) {                            // change only what's differ
 }
 const btn = (a, label, cls = '', v, more = '') => `<button class="${cls}" data-act="${a}"${v != null ? ` data-v="${esc(v)}"` : ''} ${more}>${label}</button>`;
 const perRow = n => n <= 4 ? n : n <= 6 || n === 9 ? 3 : 4;
-const setOf = g => GAMES.setup(kindOf(g), g.goal, g).set, highest = (k, set = setNow(k)) => kept('high-' + k + set, () => k === 'flip7' ? F7.top(inSet(k, set), 1)[0] : GAMES.top(inSet(k, set), k, 1)[0]);
+const setOf = g => GAMES.setup(kindOf(g), g.goal, g).set, highest = (k, set = setNow(k)) => kept('high-' + k + set, () => F7.isF7(k) ? F7.top(inSet(k, set), 1)[0] : GAMES.top(inSet(k, set), k, 1)[0]);
 
 // shrinks the text in the player boxes until all of them show, however many people are playing.
 // Scores all get the same size, so nobody's looks more important.
@@ -129,7 +129,7 @@ function extras(g) {
 function drawWatch(g) {
   const p = g.players.find(x => x.id === g.p), e = g.rounds[g.r].e[g.p], h = F7.def(g)?.teams && GAMES.handOf(g, g.rounds[g.r]);
   put($('pad'), `<div class="row"><b class="grow" id="who">${F7.def(g)?.teams ? 'Hand ' + (g.r + 1) : esc(nm(p))}</b><span id="score" class="big">${F7.def(g)?.teams ? '' : num(F7.def(g)?.solo ? F7.total(g, g.p) : F7.pts(e))}</span></div>
-<div class="chips">${F7.def(g)?.teams ? '' : F7.def(g) ? chips2(g, e) : !F7.has(e) ? 'Waiting for a score' : e.b ? '<b>Bust</b>' : e.t != null ? `<b>${e.t}</b>` : [...e.c].sort((a, b) => a - b).concat(e.m).map(c => `<b>${c}</b>`).join('')}${F7.def(g) ? '' : F7.special(e).map(k => k === 'f' ? '<b class="cold">Frozen</b>' : `<b class="spc">${F7.SPECIAL[k]}</b>`).join('')}</div><p id="note">${F7.def(g)?.teams ? GAMES.whole(h) ? handText(g, h) : h?.by && h.bid ? `${esc(nm(g.players.find(p => p.id === h.by)))} bid ${h.bid}. Playing it out…` : 'Bidding…' : F7.def(g) ? F7.def(g).solo ? progress(g, p)[0] : GAMES.breakdown(e, F7.def(g)) : F7.breakdown(e)}</p>
+<div class="chips">${F7.def(g)?.teams ? '' : F7.def(g) ? chips2(g, e) : !F7.has(e) ? 'Waiting for a score' : e.b ? `<b>Bust${F7.lost1(e) ? ' −' + F7.lost1(e) : ''}</b>` : e.t != null ? `<b>${e.t}</b>` : [...e.c].sort((a, b) => a - b).concat(e.m).map(c => `<b>${c}</b>`).join('')}${F7.def(g) ? '' : F7.special(e).map(k => k === 'f' ? '<b class="cold">Frozen</b>' : `<b class="spc">${F7.SPECIAL[k]}</b>`).join('')}</div><p id="note">${F7.def(g)?.teams ? GAMES.whole(h) ? handText(g, h) : h?.by && h.bid ? `${esc(nm(g.players.find(p => p.id === h.by)))} bid ${h.bid}. Playing it out…` : 'Bidding…' : F7.def(g) ? F7.def(g).solo ? progress(g, p)[0] : GAMES.breakdown(e, F7.def(g)) : F7.breakdown(e)}</p>
 <p class="tellme"><b>You're watching live.</b> ${Store.ro ? 'Only the owner and invited editors can score.' : 'Another device is keeping score.'}</p>${Store.ro ? '' : btn('take', team() ? 'Help keep score' : 'Keep score on this device', team() ? 'red' : '')}`);
 }
 
@@ -161,7 +161,7 @@ ${over ? `<div id="tvw" style="${w ? pc(H[w.id]) : ''}"><div class="rays"></div>
 
 const fan = (L = [7, 4, 11, 2, 9]) => `<div class="fan" aria-hidden="true">${L.map((c, i) => `<b style="${pc([1, 3, 6, 2, 0][i])};--i:${i - (L.length - 1) / 2}">${c}</b>`).join('')}</div>`, blank = (t, p) => `<div class="blank">${fan(['?', '?', '?'])}<h2>${t}</h2><p>${p}</p></div>`;
 const NONE = blank('Nothing here yet', 'Finish a game to start filling this in.');
-const SORT = { wins: ['Wins', x => x.wins, 'wins'], best: ['Best score', x => x.best, 'best'], avg: ['Average score', x => x.avg, 'avg'], pct: ['Win percentage', x => x.vs >= 10 ? x.sure : -1 + x.sure / 1e3, 'pct'], games: ['Games played', x => x.games, 'games'], flips: ['Flip 7s', x => x.flips, 'flips'], top: ['Best round', x => x.top, 'top'], busts: ['Busts', x => x.busts, 'busts'], brate: ['Bust rate', x => x.brate, 'brate'], frozen: ['Times frozen', x => x.frozen, 'frozen'], flip3: ['Flip 3s', x => x.flip3, 'flip3'], chance: ['Second Chances', x => x.chance, 'chance'], specials: ['All special cards', x => x.specials, 'specials'], second: ['Second places', x => x.second, 'second'] };
+const SORT = { wins: ['Wins', x => x.wins, 'wins'], best: ['Best score', x => x.best, 'best'], avg: ['Average score', x => x.avg, 'avg'], pct: ['Win percentage', x => x.vs >= 10 ? x.sure : -1 + x.sure / 1e3, 'pct'], games: ['Games played', x => x.games, 'games'], flips: ['Flip 7s', x => x.flips, 'flips'], top: ['Best round', x => x.top, 'top'], busts: ['Busts', x => x.busts, 'busts'], brate: ['Bust rate', x => x.brate, 'brate'], frozen: ['Times frozen', x => x.frozen, 'frozen'], flip3: ['Flip 3s', x => x.flip3, 'flip3'], chance: ['Second Chances', x => x.chance, 'chance'], killed: ['Cards lost', x => x.killed, 'killed'], murdered: ['Modifiers murdered', x => x.murdered, 'murdered'], specials: ['All special cards', x => x.specials, 'specials'], second: ['Second places', x => x.second, 'second'] };
 const fmt = (k, v) => k === 'avg' || k === 'held' ? (Math.round(v * 10) / 10).toString() : k === 'pct' || k === 'brate' || k === 'frate' ? Math.round(v) + '%' : String(v);
 const picker = t => `<h2 class="vh">${t}</h2><select data-vkind="1" class="kindsel" aria-label="Game">${KINDS().map(k => `<option value="${k}" ${k === VK() ? 'selected' : ''}>${title(k)}</option>`).join('')}</select>${setPick(VK())}`;
 // shown only when a game has been played in more than one way. Scores from a short game never compete with a long one
@@ -170,7 +170,7 @@ const medal = r => `<span class="rk r${r}">${r}</span>`;
 const SORT2 = { wins: 'Wins', best: 'Best score', avg: 'Average score', pct: 'Win percentage', games: 'Games played', second: 'Second places', streak: 'Longest streak' }, HEAD2 = { wins: 'Wins', best: 'Best', avg: 'Avg', pct: 'Win %', games: 'Games', second: '2nd', streak: 'Streak' };
 const show2 = (k, v) => v == null ? '–' : k === 'avg' || k === 'pct' ? k === 'avg' ? num(Math.round(v * 10) / 10) : fmt(k, v) : num(v);
 // does this game have a score to reach? Then only scores that got there go on the leaderboard
-const aimed = k => k === 'flip7' || !!GAMES.aim({ kind: k, goal: GAMES.defs[k]?.goal });
+const aimed = k => F7.isF7(k) || !!GAMES.aim({ kind: k, goal: GAMES.defs[k]?.goal });
 const unmet = k => aimed(k) && sumsOf(k).length ? blank('No scores yet', 'Nobody has reached the winning score. Scores show up here when someone does.') : NONE;
 function drawBoard2(k) {
   const s = ST(k), d = GAMES.defs[k]; let h;
@@ -191,17 +191,19 @@ function drawStats2(k, parts) {
   const s = ST(k), tile = ([t, x, f, blurb, sub]) => stat(t, blurb, x && UNIT(f, x.v), x && holders(x.who), x && esc([x.note, sub, x.at ? when(x.at) : ''].filter(Boolean).join(', ')));
   put($('v-stats'), parts + picker('Stats') + (s.saved ? `<p>From ${plural(s.finished, 'finished game')}${s.inset < s.finished ? `. Scores are from the ${num(s.inset)} played this way` : ''}.</p>${s.sections.map(([h, l]) => `<h2>${h}</h2><ul class="recs">${l.map(tile).join('')}</ul>`).join('')}${k === 'stakes' ? contTable(s.players) : ''}${GAMES.chase(GAMES.defs[k]) ? `<p class="muted">Once someone reaches the winning score, everyone else has to push their luck, so those ${turnWord(k)}s don't count in the ${esc(GAMES.defs[k].bust)} rate.</p>` : ''}` : NONE));
 }
+// each edition of Flip 7 only offers the cards it has
+const sortsFor = k => Object.fromEntries(Object.entries(SORT).filter(([x]) => k === F7.LD ? x !== 'chance' : !['killed', 'murdered'].includes(x)));
 function drawBoard() {
-  if (VK() !== 'flip7') return drawBoard2(VK());
-  if (!SORT[sortBy]) sortBy = 'wins';
-  const s = ST('flip7'); let h;
-  if (seg === 'top') { const t = F7.top(inSet('flip7'), 20); h = t.length ? `<p>Top 20 scores that reached the winning score.</p><div class="scroll"><table class="lt"><thead><tr><th>#</th><th>Player</th><th>Score</th><th>Date</th></tr></thead><tbody>${t.map(x => `<tr class="r${x.rank}"><td>${medal(x.rank)}</td><td>${dot(x.key)}${esc(x.name)}</td><td class="v">${x.s}</td><td>${when(x.at)}</td></tr>`).join('')}</tbody></table></div>` : unmet('flip7'); }
+  if (!F7.isF7(VK())) return drawBoard2(VK()); const K = VK(), sorts = sortsFor(K);
+  if (!sorts[sortBy]) sortBy = 'wins';
+  const s = ST(K); let h;
+  if (seg === 'top') { const t = F7.top(inSet(K), 20); h = t.length ? `<p>Top 20 scores that reached the winning score.</p><div class="scroll"><table class="lt"><thead><tr><th>#</th><th>Player</th><th>Score</th><th>Date</th></tr></thead><tbody>${t.map(x => `<tr class="r${x.rank}"><td>${medal(x.rank)}</td><td>${dot(x.key)}${esc(x.name)}</td><td class="v">${x.s}</td><td>${when(x.at)}</td></tr>`).join('')}</tbody></table></div>` : unmet(K); }
   if (seg === 'players') {
     const f = SORT[sortBy], rows = F7.rank(s.players.map(x => ({ ...x, best: x.high ?? null })).sort((a, b) => f[1](b) - f[1](a) || b.wins - a.wins || b.best - a.best || a.name.localeCompare(b.name)), f[1]);
-    const cols = ['wins', 'best', 'avg'].includes(sortBy) ? ['wins', 'best', 'avg'] : [sortBy, 'wins', 'best'], short = { wins: 'Wins', best: 'Best', avg: 'Avg', pct: 'Win %', games: 'Games', flips: 'Flip 7s', top: 'Round', busts: 'Busts', brate: 'Bust %', frozen: 'Frozen', flip3: 'Flip 3', chance: 'Chances', specials: 'Special', second: '2nd' };
-    h = rows.length ? `<label class="by">Rank by<select id="sortby">${Object.entries(SORT).map(([k, v]) => `<option value="${k}" ${k === sortBy ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label><div class="scroll" style="margin-top:8px"><table class="lt"><thead><tr><th>#</th><th>Player</th>${cols.map(c => `<th>${short[c]}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr class="r${x.rank}"><td>${medal(x.rank)}</td><td>${btn('person', dot(x.key) + esc(x.name), 'who', x.key)}</td>${cols.map(c => `<td class="${c === sortBy ? 'v' : ''}">${x[c] == null ? '–' : fmt(c, x[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted">Best only counts scores that reached the winning score. Averages, wins and win percentage count finished games only.${sortBy === 'pct' ? ' Fewer than 10 games come last, and more games count for more.' : ''} Guests aren't ranked.</p>` : NONE;
+    const cols = ['wins', 'best', 'avg'].includes(sortBy) ? ['wins', 'best', 'avg'] : [sortBy, 'wins', 'best'], short = { wins: 'Wins', best: 'Best', avg: 'Avg', pct: 'Win %', games: 'Games', flips: 'Flip 7s', top: 'Round', busts: 'Busts', brate: 'Bust %', frozen: 'Frozen', flip3: 'Flip 3', chance: 'Chances', killed: 'Killed', murdered: 'Murdered', specials: 'Special', second: '2nd' };
+    h = rows.length ? `<label class="by">Rank by<select id="sortby">${Object.entries(sorts).map(([k, v]) => `<option value="${k}" ${k === sortBy ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label><div class="scroll" style="margin-top:8px"><table class="lt"><thead><tr><th>#</th><th>Player</th>${cols.map(c => `<th>${short[c]}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr class="r${x.rank}"><td>${medal(x.rank)}</td><td>${btn('person', dot(x.key) + esc(x.name), 'who', x.key)}</td>${cols.map(c => `<td class="${c === sortBy ? 'v' : ''}">${x[c] == null ? '–' : fmt(c, x[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted">Best only counts scores that reached the winning score. Averages, wins and win percentage count finished games only.${sortBy === 'pct' ? ' Fewer than 10 games come last, and more games count for more.' : ''} Guests aren't ranked.</p>` : NONE;
   }
-  if (seg === 'fame') h = s.fame.length ? `<p>Everyone who has held the all-time high score, newest first.</p><ol class="list">${s.fame.map((x, i) => `<li><b>${esc(x.who.join(' and '))} with ${x.s}</b><small>${when(x.at)}${i ? '' : ', still the record'}</small></li>`).join('')}</ol>` : unmet('flip7');
+  if (seg === 'fame') h = s.fame.length ? `<p>Everyone who has held the all-time high score, newest first.</p><ol class="list">${s.fame.map((x, i) => `<li><b>${esc(x.who.join(' and '))} with ${x.s}</b><small>${when(x.at)}${i ? '' : ', still the record'}</small></li>`).join('')}</ol>` : unmet(K);
   if (seg === 'cups') h = cupList();
   put($('v-board'), `<div class="seg" role="tablist">${[['top', 'Top 20'], ['players', 'Players'], ['fame', 'Records'], ['cups', 'Cups']].map(([k, t]) => btn('seg', t, '', k, `role="tab" aria-selected="${k === seg}"`)).join('')}</div>${seg === 'cups' ? '<h2 class="vh">Tournaments</h2>' : picker('Leaderboard')}${h}`);
 }
@@ -216,6 +218,11 @@ const BLURB = {
   'Highest freeze rate': 'Gets frozen the most often.',
   'Flip 3 trouble': 'Busts the most often in rounds with a Flip 3.',
   'Drew the most': 'Drew the most special cards, kept or given away.',
+  'Got the 1 the most': 'The 1 ends the round after one more card.',
+  'Lost the most to the 1': 'Busted while holding the 1, so they lost points.',
+  'Lost the most cards': 'Had the most cards killed.',
+  'Card killer': 'Used Kill a Card on other people the most.',
+  'Modifier murderer': 'Took other people\'s bonus cards away the most.',
   'Flip 3s that worked': 'Gave someone a Flip 3 and it made them bust.',
   'Best aim': 'Their Flip 3s make people bust the most often.',
   'Flip 3 victim': 'Busted the most on a Flip 3 someone gave them.',
@@ -231,28 +238,28 @@ const BLURB = {
   'Going first': 'Do people score more when they go first?'
 };
 // everybody's action cards side by side
-function specialTable(players) {
+function specialTable(players, ld) {
   const L = players.filter(x => x.specials).sort((a, b) => b.specials - a.specials || (a.name < b.name ? -1 : 1));
-  return L.length ? `<div class="scroll"><table class="lt sp"><thead><tr><th>Player</th><th>Frozen</th><th>Flip 3</th><th>2nd Chance</th></tr></thead><tbody>${L.map(x => `<tr><td>${dot(x.key)}${esc(x.name)}</td><td>${x.frozen}</td><td>${x.flip3}</td><td>${x.chance}</td></tr>`).join('')}</tbody></table></div>` : '<p>Tap Frozen, Flip 3 or 2nd Chance while scoring and they\'re counted here.</p>';
+  return L.length ? `<div class="scroll"><table class="lt sp"><thead><tr><th>Player</th><th>Frozen</th><th>Flip 3</th>${ld ? '<th>Killed</th><th>Murdered</th>' : '<th>2nd Chance</th>'}</tr></thead><tbody>${L.map(x => `<tr><td>${dot(x.key)}${esc(x.name)}</td><td>${x.frozen}</td><td>${x.flip3}</td>${ld ? `<td>${x.killed}</td><td>${x.murdered}</td>` : `<td>${x.chance}</td>`}</tr>`).join('')}</tbody></table></div>` : `<p>Tap Frozen, Flip 3 or ${ld ? 'the other special cards' : '2nd Chance'} while scoring and they're counted here.</p>`;
 }
 // special cards each person drew, what they did with them, and how their Flip 3s turned out
-function gaveTable(players) {
+function gaveTable(players, ld) {
   const L = players.filter(x => x.drew).sort((a, b) => b.drew - a.drew || (a.name < b.name ? -1 : 1));
-  return L.length ? `<div class="scroll"><table class="lt sp"><thead><tr><th>Player</th><th>Drew</th><th>Gave</th><th>Kept</th><th>Flip 3 busts</th></tr></thead><tbody>${L.map(x => `<tr><td>${dot(x.key)}${esc(x.name)}</td><td>${x.drew}</td><td>${x.gave}</td><td>${x.kept}</td><td>${x.gave3 ? `${x.hit3} of ${x.gave3}` : '–'}</td></tr>`).join('')}</tbody></table></div>` : '<p>While scoring, tap who drew a Flip 3, Freeze or 2nd Chance and it\'s counted here.</p>';
+  return L.length ? `<div class="scroll"><table class="lt sp"><thead><tr><th>Player</th><th>Drew</th><th>Gave</th><th>Kept</th><th>Flip 3 busts</th></tr></thead><tbody>${L.map(x => `<tr><td>${dot(x.key)}${esc(x.name)}</td><td>${x.drew}</td><td>${x.gave}</td><td>${x.kept}</td><td>${x.gave3 ? `${x.hit3} of ${x.gave3}` : '–'}</td></tr>`).join('')}</tbody></table></div>` : `<p>While scoring, tap who drew a ${ld ? 'special card' : 'Flip 3, Freeze or 2nd Chance'} and it's counted here.</p>`;
 }
 function drawStats() {
   const k = VK(), parts = `<div class="seg" role="tablist">${[['now', 'Lately'], ['me', 'My numbers'], ['rec', 'Records']].map(([v, t]) => btn('part', t, '', v, `role="tab" aria-selected="${v === part}"`)).join('')}</div>`;
   if (part !== 'rec') return put($('v-stats'), parts + { now: latelyView, me: meView }[part]());
-  if (k !== 'flip7') return drawStats2(k, parts);
-  const s = ST('flip7'), r = s.rec;
+  if (!F7.isF7(k)) return drawStats2(k, parts);
+  const s = ST(k), ld = k === F7.LD, r = s.rec;
   const c = (t, x, f = v => v, sub) => stat(t, BLURB[t], x && f(x.v), x && holders(x.who), x && esc([x.note, sub, x.at ? when(x.at) : ''].filter(Boolean).join(', ')));
   const rds = s.minR > 1 ? `at least ${s.minR} rounds` : '', a1 = v => fmt('avg', v), pc = v => fmt('pct', v), Q = s.seat;
   const vs = (t, x, y, on, off) => stat(t, BLURB[t], many ? a1(x) : null, on, `${a1(y)} ${off}`);
   const few = s.min > 1 ? `at least ${s.min} games` : '', many = Q.n >= 30;
   put($('v-stats'), parts + picker('Stats') + (s.saved ? `<h2>All-time records</h2><p>From ${plural(s.finished, 'finished game')}${s.saved > s.finished ? ` and ${s.saved - s.finished} ended early` : ''}${s.inset < s.finished ? `. Scores are from the ${num(s.inset)} played this way` : ''}.</p><ul class="recs">${c('Most wins', r.wins)}${c('Highest game score', r.best)}${c('Highest round', r.round)}${c('Best average', r.avg, v => fmt('avg', v), few)}${c('Most Flip 7s', r.flips)}${c('Most games played', r.games)}${c('Best win percentage', r.pct, v => fmt('pct', v))}</ul>
 <h2>Fun stats</h2><ul class="recs">${c('Biggest comeback', r.come, v => v + ' behind')}${c('Longest winning streak', r.streak)}${c('Most busts in a row', r.bust)}${c('Closest game', r.close, v => v + (v === 1 ? ' point' : ' points'))}${c('Biggest round, whole table', r.table)}${c('On a winning streak now', r.now, v => plural(v, 'win'))}${c('Heartbreaker', r.heart)}${c('Always second', r.second, v => plural(v, 'time'))}${c('Fastest win', r.fast, v => plural(v, 'round'))}${c('Clutch closer', r.clutch, v => a1(v) + ' points')}</ul>
-<h2>Special cards</h2>${specialTable(s.players)}<ul class="recs">${c('Most special cards', r.specials)}${c('Frozen most', r.frozen, v => plural(v, 'time'))}${c('Highest freeze rate', r.frate, pc, rds)}${c('Most points while frozen', r.froze)}${c('Most Flip 3s', r.flip3)}${c('Flip 3 trouble', r.f3rate, pc)}${c('Most points with a Flip 3', r.flip3Pts)}${c('Most Second Chances', r.chance)}${c('Most points with a Second Chance', r.chancePts)}</ul>
-<h2>Cards given away</h2>${gaveTable(s.players)}${s.players.some(x => x.drew) ? `<ul class="recs">${c('Drew the most', r.drew, v => plural(v, 'card'))}${c('Gave away the most', r.gave, v => plural(v, 'card'))}${c('Kept the most', r.kept, v => plural(v, 'card'))}${c('Froze people the most', r.gaveF, v => plural(v, 'time'))}${c('Flip 3s that worked', r.hit3, v => plural(v, 'time'))}${c('Best aim', r.hitrate, pc, 'at least 5 Flip 3s given')}${c('Flip 3 victim', r.out3, v => plural(v, 'time'))}${c('Flip 3 survivor', r.saved3, pc, 'at least 5 Flip 3s from others')}</ul>` : ''}
+<h2>Special cards</h2>${specialTable(s.players, ld)}<ul class="recs">${c('Most special cards', r.specials)}${c('Frozen most', r.frozen, v => plural(v, 'time'))}${c('Highest freeze rate', r.frate, pc, rds)}${c('Most points while frozen', r.froze)}${c('Most Flip 3s', r.flip3)}${c('Flip 3 trouble', r.f3rate, pc)}${c('Most points with a Flip 3', r.flip3Pts)}${ld ? c('Got the 1 the most', r.one, v => plural(v, 'time')) + c('Lost the most to the 1', r.oneLost, v => plural(v, 'point')) + c('Lost the most cards', r.killed, v => plural(v, 'card')) + c('Modifiers murdered the most', r.murdered, v => plural(v, 'time')) : c('Most Second Chances', r.chance) + c('Most points with a Second Chance', r.chancePts)}</ul>
+<h2>Cards given away</h2>${gaveTable(s.players, ld)}${s.players.some(x => x.drew) ? `<ul class="recs">${c('Drew the most', r.drew, v => plural(v, 'card'))}${c('Gave away the most', r.gave, v => plural(v, 'card'))}${c('Kept the most', r.kept, v => plural(v, 'card'))}${c('Froze people the most', r.gaveF, v => plural(v, 'time'))}${ld ? c('Card killer', r.kills, v => plural(v, 'card')) + c('Modifier murderer', r.murders, v => plural(v, 'time')) : ''}${c('Flip 3s that worked', r.hit3, v => plural(v, 'time'))}${c('Best aim', r.hitrate, pc, 'at least 5 Flip 3s given')}${c('Flip 3 victim', r.out3, v => plural(v, 'time'))}${c('Flip 3 survivor', r.saved3, pc, 'at least 5 Flip 3s from others')}</ul>` : ''}
 <h2>Busts</h2><ul class="recs">${c('Highest bust rate', r.bold, pc, rds)}${c('Lowest bust rate', r.safe, pc, rds)}</ul>
 <h2>Cards and seats</h2><ul class="recs">${c('Daredevil', r.dare, v => a1(v) + ' cards')}${c('Chicken', r.chick, v => a1(v) + ' cards')}${c('So close', r.six, v => plural(v, 'time'))}${c('Lucky card', r.lucky, () => r.lucky.card, r.lucky ? 'got it ' + plural(r.lucky.v, 'time') : '')}${c('×2 master', r.extra, v => '+' + v)}${vs('Dealer\'s luck', Q.deal, Q.notDeal, 'points when dealing', 'points when not dealing')}${vs('Going first', Q.first, Q.notFirst, 'points when going first', 'points when not first')}</ul>
 <p class="muted">Flip 7s, rounds, busts and comebacks need round-by-round scores, so older games don't count toward them. Card stats need the cards to be tapped, not a typed score. Once someone has the winning score, everyone else has to push their luck, so that round doesn't count in bust rates.${s.skipped ? ` ${plural(s.skipped, 'game')} with final scores split evenly across rounds ${s.skipped === 1 ? 'is' : 'are'} left out of round stats.` : ''}</p>` : NONE));
@@ -263,7 +270,7 @@ function drawHistory(g) {
   const all = sums(), names = new Map(); for (const s of all) for (const x of s.scores) names.set(x.key, x.name);
   const live = liveGames(), can = !Store.ro && mode === 'play';
   let l = all.filter(s => (!hist.game || s.kind === hist.game) && (!hist.who || s.scores.some(x => x.key === hist.who)) && (!hist.kind || (hist.kind === 'done' ? s.done : hist.kind === 'early' ? !s.done : hist.who ? s.winners.includes(hist.who) : s.done)));
-  const max = s => Math.max(0, ...s.scores.map(x => x.s)), byRank = s => [...s.scores].sort((a, b) => s.kind === 'flip7' ? b.s - a.s : a.rank - b.rank), gap = s => { const t = byRank(s); return t.length > 1 ? Math.abs(t[0].s - t[1].s) : 1e9; };
+  const max = s => Math.max(0, ...s.scores.map(x => x.s)), byRank = s => [...s.scores].sort((a, b) => F7.isF7(s.kind) ? b.s - a.s : a.rank - b.rank), gap = s => { const t = byRank(s); return t.length > 1 ? Math.abs(t[0].s - t[1].s) : 1e9; };
   l.sort({ new: (a, b) => b.at - a.at, old: (a, b) => a.at - b.at, high: (a, b) => max(b) - max(a), close: (a, b) => gap(a) - gap(b), long: (a, b) => b.rounds - a.rounds }[hist.sort]);
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}</option>`, sc = s => (GAMES.defs[s.kind]?.teams ? GAMES.teamup(byRank(s)) : byRank(s)).map(x => ({ ...x, s: neat(x.s) })).map(x => x.name + ' ' + x.s).join(', ');
   const bin = Object.entries(Store.all('games')).filter(([, x]) => x.x && !x.gone && !x.auto).sort((a, b) => b[1].u - a[1].u);

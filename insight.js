@@ -13,7 +13,7 @@ const INSIGHT = (() => {
     if (!g.done || g.scores.length < 2) return null;
     const d = g.g && F7.def(g.g) || GAMES.defs[g.kind], teams = !!d?.teams, low = !!d?.low, S = g.scores, isW = s => g.winners.includes(s.key);
     if (new Set(S.map(s => s.key)).size !== S.length) return null;                                     // the same person twice (after merging names)
-    const base = s => g.kind === 'flip7' || s.rank == null ? 1 + S.filter(x => x.s > s.s).length : s.rank, raw = s => isW(s) ? 0 : base(s) + (g.winners.length ? .5 : 0);
+    const base = s => F7.isF7(g.kind) || s.rank == null ? 1 + S.filter(x => x.s > s.s).length : s.rank, raw = s => isW(s) ? 0 : base(s) + (g.winners.length ? .5 : 0);
     const P = S.map(s => ({ key: s.key, name: s.name, guest: s.guest, pid: s.pid, s: s.s, v: low ? -s.s : s.s, side: teams ? s.side : s.key, won: isW(s), r: raw(s) }));
     for (const p of P) p.place = 1 + new Set(P.filter(x => x.r < p.r).map(x => x.side)).size;
     const sides = [...new Set(P.map(p => p.side))], N = sides.length; if (N < 2) return null;
