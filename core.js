@@ -3,7 +3,7 @@
 //
 // A game:  {v:2, id, status:'live'|'done'|'early', players:[{id,name,guest}], rounds:[{d, e:{playerId: entry}}],
 //           r, p, goal, created, at, winner, keeper, log, u, x}
-// An entry: {c:[number cards], m:[bonus cards], b:busted, t:typed score or null, f:frozen, f3:got a Flip Three, s2:got a Second Chance, kc:one of their cards was killed, mm:their bonus cards were murdered (both only in Liquid Death), dn:the number they got twice while holding the 1 (Liquid Death: they lose those points), by:{f, f3, s2, kc, mm: who drew each of those cards, possibly this player}, lb:busted later in the round, not on the Flip Three, o:busted before anyone reached the goal}
+// An entry: {c:[number cards], m:[bonus cards], b:busted, t:typed score or null, f:frozen, f3:got a Flip Three, s2:got a Second Chance, kc:one of their cards was killed, mu:has Murder the Modifiers (both only in Liquid Death; mm is an older way of marking who lost bonus cards), dn:the number they got twice while holding the 1 (Liquid Death: they lose those points), by:{f, f3, s2, kc, mm: who drew each of those cards, possibly this player}, lb:busted later in the round, not on the Flip Three, o:busted before anyone reached the goal}
 //   d = dealer's id, r/p = round and player being scored, u = last change (ms), x = in the bin
 // So that several phones can change one game at once, some things carry their own time:
 //   who {playerId: [joined, left, the seat they had before they were named]}, so = seating order, et = ended or reopened, xt = binned or restored
@@ -12,13 +12,13 @@
 //   auto = an empty game put away by the app, not by a person      need = the oldest version of the app that may change this record
 if (typeof module !== 'undefined') globalThis.GAMES = require('./games.js');
 const F7 = (() => {
-  const APP = 6;                                    // this version of the app, for `need`
+  const APP = 7;                                    // this version of the app, for `need`
   // the rules of another game, or nothing for Flip 7
   const def = g => g?.kind && (g.spec || Object.hasOwn(GAMES.defs, g.kind)) ? GAMES.of(g) : null;
   // Flip 7 comes in more than one edition. They share these rules, screens and statistics; the Liquid Death one is marked with kind: 'liquid'
   const LD = 'liquid', isF7 = k => !k || k === 'flip7' || k === LD;
   // the special cards of each edition, in the order they are shown
-  const cardsOf = k => k === LD ? ['f3', 'f', 'kc', 'mm'] : ['f3', 'f', 's2'], EVERY = ['f', 'f3', 's2', 'kc', 'mm'];
+  const cardsOf = k => k === LD ? ['f3', 'f', 'kc'] : ['f3', 'f', 's2'], EVERY = ['f', 'f3', 's2', 'kc', 'mm'];
   const played = g => g?.v === 2 || g?.v === 3;     // has rounds (the first version kept only final scores)
   const MODS = ['+2', '+4', '+6', '+8', '+10', '×2'], MAX_ROUND = 171, FLIP_BONUS = 15;
   const copies = n => n || 1;                       // the deck has one 0, one 1, two 2s ... twelve 12s
@@ -47,17 +47,31 @@ const F7 = (() => {
 
   // ---- one round ----
   const empty = () => ({ c: [], m: [], b: false, t: null });
-  const has = e => !!e && (e.b || e.f === true || e.t != null || e.c.length > 0 || e.m.length > 0);
+  const has = e => !!e && (e.b || e.f === true || e.t != null || e.c.length > 0 || e.m.length > 0 || e.mu === true);
   const flip7 = e => !!e && !e.b && e.t == null && e.c.length === 7;
   // ×2 doubles the number cards only; plus cards and the Flip 7 bonus are added after
   // Liquid Death: busting with the 1 card in front of you takes away your number cards, and the one that made you bust
   const lost1 = e => e?.b && e.dn && e.c.includes(1) && e.c.includes(e.dn) ? e.c.reduce((a, b) => a + b, 0) + e.dn : 0;
+  // Liquid Death, where cards change other people's scores. Worked out from the whole round by `table`, never saved by hand:
+  //   on: got the 1 and didn't bust, so only they score.   no: somebody else did, so this is 0.
+  //   mn: how many bonus cards Murder the Modifiers collected (+1 each).   tk: bonus cards that went to whoever has it
+  const table = (r, only) => {
+    const E = Object.entries(r.e).sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]); for (const e of E) for (const k of ['on', 'no', 'mn', 'tk']) delete e[k];
+    const M = E.find(e => e.mu), one = only && E.find(e => !e.b && e.t == null && e.c.includes(1));
+    if (M) { const pile = pileOf(r, M); for (const e of E) if (e !== M) { const l = e.m.filter(m => !M.b || pile.includes(m)); if (l.length) e.tk = l; } if (!M.b) M.mn = pile.length; }
+    if (one) { one.on = true; for (const e of E) if (e !== one) e.no = true; }
+  };
+  // there's one of each bonus card, so one that was tapped for two people is still one card. After a bust only what they already had is gone
+  const pileOf = (r, M) => M.b ? M.m : MODS.filter(m => Object.values(r.e).some(e => e.m.includes(m)));
+  const murderer = r => Object.keys(r.e).sort().find(id => r.e[id].mu);
   const pts = e => {
+    if (e?.no) return 0;
     if (!has(e) || e.b) return -(e?.pn || lost1(e)) || 0; if (e.lo) return 0;
     if (e.t != null) return e.t;
     let s = e.c.reduce((a, b) => a + b, 0);
-    if (e.m.includes('×2')) s *= 2;
-    for (const m of e.m) if (m[0] === '+') s += +m.slice(1);
+    const m1 = e.mu ? [] : e.tk ? e.m.filter(m => !e.tk.includes(m)) : e.m; if (e.mu) s += 1 + (e.mn || 0);
+    if (m1.includes('×2')) s *= 2;
+    for (const m of m1) if (m[0] === '+') s += +m.slice(1);
     return s + (e.c.length === 7 ? e.fb ?? FLIP_BONUS : 0);
   };
   // the action cards: they never change the score, so they are only counted. Freezing ends a turn, the other two can come before a bust
@@ -69,18 +83,19 @@ const F7 = (() => {
   const gave = (g, i, id) => g.players.flatMap(p => { const e = g.rounds[i].e[p.id]; return EVERY.filter(k => e?.[k] && !(k === 'f' && e.b) && e.by?.[k]?.includes(id)).map(k => ({ k, to: p.id, bust: k === 'f3' && !!e.b && !e.lb && e.by.f3.at(-1) === id })); });
   // the same, with one Murder the Modifiers counted once however many people it hit
   const used = (g, i, id) => { const L = gave(g, i, id), M = L.filter(x => x.k === 'mm'); return M.length > 1 ? [...L.filter(x => x.k !== 'mm'), M.find(x => x.to !== id)] : L; };
-  const SPECIAL = { f: 'frozen', f3: 'Flip 3', s2: 'Second Chance', kc: 'Card killed', mm: 'Modifiers murdered' }, special = e => Object.keys(SPECIAL).filter(k => e?.[k] === true && !(k === 'f' && e.b));
-  const breakdown = e => adds(e) + (has(e) ? special(e).map(k => ', ' + (k === 'kc' || k === 'mm' ? SPECIAL[k].toLowerCase() : SPECIAL[k])).join('') : '');
+  const SPECIAL = { f: 'frozen', f3: 'Flip 3', s2: 'Second Chance', kc: 'Card killed', mm: 'Modifiers murdered', mu: 'Murder the Modifiers' }, special = e => Object.keys(SPECIAL).filter(k => e?.[k] === true && !(k === 'f' && e.b));
+  const breakdown = e => (e?.no && has(e) && !e.b ? '0, because somebody else got the 1' : adds(e)) + (has(e) ? special(e).map(k => ', ' + (k === 'kc' || k === 'mm' ? SPECIAL[k].toLowerCase() : SPECIAL[k])).join('') : '');
   const adds = e => {
     if (!has(e)) return '';
     if (lost1(e)) return `Bust with the 1: ${[...e.c].sort((a, b) => b - a).join(' + ')} + ${e.dn} = −${lost1(e)}`; if (e.b) return 'Bust = 0';
     if (e.t != null) return `${e.t} (typed)`;
-    const sum = e.c.reduce((a, b) => a + b, 0), x2 = e.m.includes('×2'), plus = e.m.filter(m => m[0] === '+').sort((a, b) => a.slice(1) - b.slice(1));
+    const sum = e.c.reduce((a, b) => a + b, 0), M = e.mu ? [] : e.m.filter(m => !e.tk?.includes(m)), x2 = M.includes('×2'), plus = M.filter(m => m[0] === '+').sort((a, b) => a.slice(1) - b.slice(1));
     const cards = e.c.length ? [...e.c].sort((a, b) => b - a).join(' + ') : '0';
     let s = x2 && e.c.length > 1 ? `(${cards}) × 2` : x2 ? `${cards} × 2` : cards;
     for (const m of plus) s += ' + ' + m.slice(1);
+    if (e.mu) s += ` + ${1 + (e.mn || 0)} murder`;
     if (e.c.length === 7) s += ` + ${e.fb ?? FLIP_BONUS} Flip 7`;
-    return e.c.length > 1 || e.m.length ? `${s} = ${pts(e)}` : `${sum}`;
+    return e.c.length > 1 || M.length || e.mu ? `${s} = ${pts(e)}` : `${sum}`;
   };
   // every score that real cards can make in one round
   const possible = (() => {
@@ -103,11 +118,11 @@ const F7 = (() => {
     return { bad: false, msg: `No set of cards adds up to ${n}. The closest are ${lo} and ${hi}.` };
   };
   // the Flip 7 bonus travels with each score, so a house rule never changes older games
-  const house = g => { const bonus = g.hr?.bonus ?? g.rs?.bonus ?? FLIP_BONUS; if (!def(g)) for (const r of g.rounds) for (const e of Object.values(r.e)) { if (bonus !== FLIP_BONUS) e.fb = bonus; else delete e.fb; if (e.dn && (g.kind !== LD || (g.hr?.minus ?? g.rs?.minus ?? true) === false)) delete e.dn; } return g; };
+  const house = g => { const bonus = g.hr?.bonus ?? g.rs?.bonus ?? FLIP_BONUS; if (!def(g)) for (const r of g.rounds) for (const e of Object.values(r.e)) { if (bonus !== FLIP_BONUS) e.fb = bonus; else delete e.fb; if (e.dn && (g.kind !== LD || (g.hr?.minus ?? g.rs?.minus ?? true) === false)) delete e.dn; } if (g.kind === LD) for (const r of g.rounds) table(r, g.hr?.only1 ?? g.rs?.only1 ?? true); return g; };
 
   // ---- a game ----
   const total = (g, id, upto = g.rounds.length) => g.rounds.slice(0, upto).reduce((a, r) => a + pts(r.e[id]), 0);
-  const full = (g, r) => g.players.every(p => has(r.e[p.id]));
+  const full = (g, r) => Object.values(r.e).some(e => e.on) || g.players.every(p => has(r.e[p.id]));
   const anyScore = g => def(g) ? GAMES.any(g) : g.rounds.some(r => g.players.some(p => has(r.e[p.id])));
   const after = (g, id) => g.players[(g.players.findIndex(p => p.id === id) + 1) % g.players.length].id;
   const leaders = g => {
@@ -129,7 +144,7 @@ const F7 = (() => {
   const step = g => {
     if (def(g)) return GAMES.step(g);
     const i = g.players.findIndex(p => p.id === g.p), order = [...g.players.slice(i + 1), ...g.players.slice(0, i)];
-    const u = order.find(p => !has(g.rounds[g.r].e[p.id]));
+    const u = !Object.values(g.rounds[g.r].e).some(e => e.on) && order.find(p => !has(g.rounds[g.r].e[p.id]));
     if (u) return { k: 'next', p: u.id };
     if (!full(g, g.rounds[g.r])) return { k: 'need', p: g.p };
     const gap = g.rounds.findIndex(r => !full(g, r));
@@ -143,16 +158,16 @@ const F7 = (() => {
     const e = g.rounds[r].e[id], out = [];
     if (!has(e) || e.b || e.t != null) return out;
     const others = g.players.filter(p => p.id !== id).map(p => [p, g.rounds[r].e[p.id]]).filter(([, x]) => has(x) && !x.b && x.t == null);
-    for (const m of e.m) { const o = others.filter(([, x]) => x.m.includes(m)); if (o.length) out.push(`There's only one ${m} card, and ${name(o[0][0])} has it too.`); }
+    const mur = Object.values(g.rounds[r].e).some(x => x.mu); if (!mur) for (const m of e.m) { const o = others.filter(([, x]) => x.m.includes(m)); if (o.length) out.push(`There's only one ${m} card, and ${name(o[0][0])} has it too.`); }
     for (const n of e.c) { const o = others.filter(([, x]) => x.c.includes(n)); if (o.length + 1 > copies(n)) out.push(copies(n) === 1 ? `There's only one ${n} card, and ${name(o[0][0])} has it too.` : `There are only ${copies(n)} ${n}s in the deck, and ${o.length + 1} players have one.`); }
-    if (e.m.includes('×2') && !e.c.length) out.push('×2 needs number cards to double.');
+    if (!mur && e.m.includes('×2') && !e.c.length) out.push('×2 needs number cards to double.');
     return out;
   };
 
   // ---- two or more people scoring the same game ----
   // Each score carries the time it changed (e.u), and everything else about the game shares one time (g.s).
   const frame = g => JSON.stringify([g.rounds.map(r => [r.k, r.d, r.pen]), g.status, g.winner, g.at, g.players, g.goal, g.hr || null]);
-  const bare = e => { const { c, m, b, t, f } = e || empty(); return JSON.stringify([c, m, b, e && (e.q != null || e.w || e.z || e.h) ? 0 : t, !!f, !!e?.f3, !!e?.s2, !!e?.o, ...Object.keys(SPECIAL).map(k => (e?.by?.[k] || []).join('+')), !!e?.lb, !!e?.kc, !!e?.mm, e?.dn || 0, ...GAMES.extra(e)]); };
+  const bare = e => { const { c, m, b, t, f } = e || empty(); return JSON.stringify([c, m, b, e && (e.q != null || e.w || e.z || e.h) ? 0 : t, !!f, !!e?.f3, !!e?.s2, !!e?.o, ...Object.keys(SPECIAL).map(k => (e?.by?.[k] || []).join('+')), !!e?.lb, !!e?.kc, !!e?.mm, !!e?.mu, e?.dn || 0, ...GAMES.extra(e)]); };
   const trim = cut => Object.fromEntries(Object.entries(cut).sort((x, y) => Math.max(0, ...Object.values(y[1])) - Math.max(0, ...Object.values(x[1])) || (x[0] < y[0] ? -1 : 1)).slice(0, 40));
   // the parts of a game that have a time of their own, in a fixed order
   const recKey = x => [x.k || x.r, x.p, x.u].join();
@@ -276,7 +291,7 @@ const F7 = (() => {
     if (!e || typeof e !== 'object') return null;
     const c = [...new Set((Array.isArray(e.c) ? e.c : []).filter(n => Number.isInteger(n) && n >= 0 && n <= 12))].slice(0, 7);
     const m = [...new Set((Array.isArray(e.m) ? e.m : []).filter(x => MODS.includes(x)))];
-    return { c, m, b: e.b === true, t: Number.isFinite(e.t) ? Math.round(num(e.t, 0, 200, 0)) : null, ...(e.f === true ? { f: true } : {}), ...(e.f3 === true ? { f3: true } : {}), ...(e.s2 === true ? { s2: true } : {}), ...(e.kc === true ? { kc: true } : {}), ...(e.mm === true ? { mm: true } : {}), ...(e.b === true && Number.isInteger(e.dn) && e.dn > 1 && e.dn < 13 ? { dn: e.dn } : {}), ...cardsBy(e), ...(e.lb === true && e.f3 === true ? { lb: true } : {}), ...(e.o === true ? { o: true } : {}), ...(e.u ? { u: num(e.u, 0, 9e15, 0) } : {}) };
+    return { c, m, b: e.b === true, t: Number.isFinite(e.t) ? Math.round(num(e.t, 0, 200, 0)) : null, ...(e.f === true ? { f: true } : {}), ...(e.f3 === true ? { f3: true } : {}), ...(e.s2 === true ? { s2: true } : {}), ...(e.kc === true ? { kc: true } : {}), ...(e.mm === true ? { mm: true } : {}), ...(e.mu === true ? { mu: true } : {}), ...(e.b === true && Number.isInteger(e.dn) && e.dn > 1 && e.dn < 13 ? { dn: e.dn } : {}), ...cardsBy(e), ...(e.lb === true && e.f3 === true ? { lb: true } : {}), ...(e.o === true ? { o: true } : {}), ...(e.u ? { u: num(e.u, 0, 9e15, 0) } : {}) };
   };
   const cleanGame = (g, id) => {
     if (!g || typeof g !== 'object') return null; g = GAMES.fromSwitch(g);
@@ -285,7 +300,7 @@ const F7 = (() => {
     if (!Array.isArray(g.players) || !g.players.length || g.players.length > 40) return null;
     const own = g.v === 3 && /^x-/.test(g.kind || ''), spec = own ? GAMES.cleanSpec(g.spec) : null; if (own && !spec) return null;
     if (own && !Object.hasOwn(GAMES.defs, g.kind)) GAMES.learn(g.kind, spec);
-    const hr = GAMES.cleanRules(g.kind || 'flip7', own ? { own: g.hr?.own } : g.hr), rules = { ...(hr ? { hr } : {}), ...(spec ? { spec } : {}) }, rs = GAMES.snap(g.kind || 'flip7', hr, spec, g.rs); if (rs) rules.rs = rs; const D = g.v === 3 ? def({ kind: g.kind, ...rules }) : null; if (g.v === 3 && !D) return null;
+    const hr = GAMES.cleanRules(g.kind || 'flip7', own ? { own: g.hr?.own } : g.hr), rules = { ...(hr ? { hr } : {}), ...(spec ? { spec } : {}) }, rs = GAMES.snap(g.kind || 'flip7', hr, spec, g.kind === LD && g.rs && g.rs.only1 === undefined && g.status !== 'live' ? { ...g.rs, only1: false } : g.rs); if (rs) rules.rs = rs; const D = g.v === 3 ? def({ kind: g.kind, ...rules }) : null; if (g.v === 3 && !D) return null;
     if (!played(g)) {                               // saved by the first version: final scores only
       if (!Number.isFinite(g.score)) return null;
       return { ...base, score: g.score, name: tidy(g.name), won: g.won !== false, at: num(g.at, 0, 9e15, 1), goal: num(g.goal, 1, 9999, 200), rounds: num(g.rounds, 0, 999, 0),
@@ -365,7 +380,7 @@ const F7 = (() => {
   const spread = g => g.rounds.length >= 3 && !g.rounds.some(r => Object.values(r.e).some(e => e.u)) && g.players.every(p => { const v = g.rounds.map(r => r.e[p.id]); return v.every(e => e && !e.b && !e.f && e.t != null) && Math.max(...v.map(e => e.t)) - Math.min(...v.map(e => e.t)) <= 1; });
   const stats = (sums, set) => {
     const games = [...sums].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)), M = new Map(), done = games.filter(g => g.done);
-    const get = s => { if (!M.has(s.key)) M.set(s.key, { key: s.key, name: s.name, guest: s.guest, games: 0, fin: 0, wins: 0, sum: 0, best: 0, bestAt: 0, flips: 0, busts: 0, top: 0, rounds: 0, br: 0, bb: 0, vs: 0, sn: 0, frozen: 0, frozePts: 0, flip3: 0, flip3Pts: 0, flip3N: 0, flip3Bust: 0, drew: 0, gave: 0, kept: 0, gaveF: 0, gave3: 0, hit3: 0, got3: 0, out3: 0, chance: 0, chancePts: 0, killed: 0, murdered: 0, kills: 0, murders: 0, one: 0, oneBust: 0, oneLost: 0, stops: 0, held: 0, six: 0, extra: 0, luck: Array(13).fill(0), second: 0, clutch: 0, clutchN: 0, run: 0, streak: 0, streakAt: 0 }); return M.get(s.key); };
+    const get = s => { if (!M.has(s.key)) M.set(s.key, { key: s.key, name: s.name, guest: s.guest, games: 0, fin: 0, wins: 0, sum: 0, best: 0, bestAt: 0, flips: 0, busts: 0, top: 0, rounds: 0, br: 0, bb: 0, vs: 0, sn: 0, frozen: 0, frozePts: 0, flip3: 0, flip3Pts: 0, flip3N: 0, flip3Bust: 0, drew: 0, gave: 0, kept: 0, gaveF: 0, gave3: 0, hit3: 0, got3: 0, out3: 0, chance: 0, chancePts: 0, killed: 0, murdered: 0, kills: 0, murders: 0, took: 0, oneWon: 0, one: 0, oneBust: 0, oneLost: 0, stops: 0, held: 0, six: 0, extra: 0, luck: Array(13).fill(0), second: 0, clutch: 0, clutchN: 0, run: 0, streak: 0, streakAt: 0 }); return M.get(s.key); };
     const R = { best: [], round: [], table: [], bust: [], come: [], close: [], heart: [], fast: [] }, fame = [], seat = { deal: [0, 0], notDeal: [0, 0], first: [0, 0], notFirst: [0, 0] }; let skipped = 0; let high = 0;
     for (const g of games) {
       const many = g.scores.length > 1, inn = !set || g.set === set;       // playing alone is never a win
@@ -399,7 +414,7 @@ const F7 = (() => {
           for (const q of used(g.g, i, s.pid)) { x.drew++; if (q.to === s.pid) { x.kept++; continue; } x.gave++; if (q.k === 'f') x.gaveF++; if (q.k === 'kc') x.kills++; if (q.k === 'mm') x.murders++; if (q.k === 'f3' && has(r.e[q.to])) { x.gave3++; if (q.bust) x.hit3++; } }
           if (e?.f3 && has(e) && !skip && e.by?.f3?.some(q => q !== s.pid)) { x.got3++; if (e.b && !e.lb && e.by.f3.at(-1) !== s.pid) x.out3++; }
           if (e?.s2) { x.chance++; x.chancePts += v; }
-          if (e?.kc) x.killed++; if (e?.mm) x.murdered++;
+          if (e?.kc) x.killed++; if (e?.mm) x.murdered++; if (e?.mu) { x.murders++; x.took += e.mn || 0; } x.murdered += e?.tk?.length || 0; if (e?.on) x.oneWon++;
           if (has(e) && e.t == null && e.c.includes(1)) { x.one++; if (e.b) x.oneBust++; x.oneLost += lost1(e); }
           if (has(e) && !skip) {
             x.rounds++;
@@ -408,7 +423,7 @@ const F7 = (() => {
             if (one) { add(r.d === s.pid ? 'deal' : 'notDeal'); add(after(g.g, r.d) === s.pid ? 'first' : 'notFirst'); }
             if (!e.b && e.t == null) {
               const n = e.c.length; for (const c of e.c) x.luck[c]++;
-              if (e.m.includes('×2')) x.extra += e.c.reduce((a, b) => a + b, 0);
+              if (e.m.includes('×2') && !e.mu && !e.no && !e.tk?.includes('×2')) x.extra += e.c.reduce((a, b) => a + b, 0);
               if (!e.f && n > 0 && n < 7) { x.stops++; x.held += n; if (n === 6) x.six++; }   // chose to stop
             }
           }
@@ -422,7 +437,7 @@ const F7 = (() => {
       if (g.done && g.g.winner) { const x = get(g.scores.find(s => s.pid === g.g.winner)); x.clutch += pts(g.g.rounds.at(-1).e[g.g.winner]); x.clutchN++; }
       if (inn && g.scores.length > 1 && deficit > 0) R.come.push({ v: deficit, who: g.scores.find(s => s.pid === g.g.winner).name, at: g.at });
     }
-    const list = [...M.values()].map(x => ({ ...x, avg: x.sn ? x.sum / x.sn : 0, pct: x.vs ? 100 * x.wins / x.vs : 0, sure: 100 * GAMES.surely(x.wins, x.vs), brate: x.br ? 100 * x.bb / x.br : 0, frate: x.rounds ? 100 * x.frozen / x.rounds : 0, f3rate: x.flip3N ? 100 * x.flip3Bust / x.flip3N : 0, hitrate: x.gave3 ? 100 * x.hit3 / x.gave3 : 0, saved3: x.got3 ? 100 * (x.got3 - x.out3) / x.got3 : 0, specials: x.frozen + x.flip3 + x.chance + x.killed + x.murdered, held: x.stops ? x.held / x.stops : 0, close: x.clutchN ? x.clutch / x.clutchN : 0, lucky: Math.max(...x.luck), luckyCard: x.luck.lastIndexOf(Math.max(...x.luck)) }));
+    const list = [...M.values()].map(x => ({ ...x, avg: x.sn ? x.sum / x.sn : 0, pct: x.vs ? 100 * x.wins / x.vs : 0, sure: 100 * GAMES.surely(x.wins, x.vs), brate: x.br ? 100 * x.bb / x.br : 0, frate: x.rounds ? 100 * x.frozen / x.rounds : 0, f3rate: x.flip3N ? 100 * x.flip3Bust / x.flip3N : 0, hitrate: x.gave3 ? 100 * x.hit3 / x.gave3 : 0, saved3: x.got3 ? 100 * (x.got3 - x.out3) / x.got3 : 0, specials: x.frozen + x.flip3 + x.chance + x.killed + x.murders, held: x.stops ? x.held / x.stops : 0, close: x.clutchN ? x.clutch / x.clutchN : 0, lucky: Math.max(...x.luck), luckyCard: x.luck.lastIndexOf(Math.max(...x.luck)) }));
     const players = list.filter(x => !x.guest);
     // the best of a list, with everyone who shares it
     const pick = (l, v = x => x.v, low) => { const vals = l.map(v); if (!vals.length) return null; const b = low ? GAMES.least(vals) : GAMES.most(vals), w = l.filter(x => v(x) === b); return { v: b, who: [...new Set(w.map(x => x.who ?? x.name))], at: w[0].at, note: w.length === 1 ? w[0].note : undefined }; };
@@ -436,9 +451,9 @@ const F7 = (() => {
     const sure = pick(players.filter(x => x.vs >= 10 && x.wins), x => x.sure); if (sure) sure.v = players.find(x => x.name === sure.who[0]).pct;      // ranked by the low end of its range
     return { players, min, minR, skipped, inset: done.filter(g => !set || g.set === set).length, seat: { n: seat.deal[1], deal: mean(seat.deal), notDeal: mean(seat.notDeal), first: mean(seat.first), notFirst: mean(seat.notFirst) }, finished: done.length, saved: games.length, fame,
       rec: { wins: pos('wins'), best: pick(R.best), round: pick(R.round), avg: rated('avg'), flips: pos('flips'), games: pos('games'), pct: sure, come: pick(R.come), streak, bust: pick(R.bust.filter(x => x.v > 1)), close: pick(R.close, undefined, true), table: pick(R.table), now: pos('run'), second: pos('second'), heart: pick(R.heart), fast: pick(R.fast, undefined, true), clutch: often('close', false, 'clutchN', 5),
-        bold: often('brate', false, 'br'), safe: often('brate', true, 'br'), dare: often('held', false, 'stops'), chick: often('held', true, 'stops'), six: pos('six'), lucky, extra: pos('extra'), frozen: pos('frozen'), frate: often('frate'), froze: pos('frozePts'), flip3: pos('flip3'), flip3Pts: pos('flip3Pts'), f3rate: often('f3rate', false, 'flip3N'), chance: pos('chance'), chancePts: pos('chancePts'), killed: pos('killed'), murdered: pos('murdered'), kills: pos('kills'), murders: pos('murders'), one: pos('one'), oneLost: pos('oneLost'), specials: pos('specials'), drew: pos('drew'), gave: pos('gave'), kept: pos('kept'), gaveF: pos('gaveF'), hit3: pos('hit3'), hitrate: often('hitrate', false, 'gave3', 5), out3: pos('out3'), saved3: often('saved3', false, 'got3', 5) } };
+        bold: often('brate', false, 'br'), safe: often('brate', true, 'br'), dare: often('held', false, 'stops'), chick: often('held', true, 'stops'), six: pos('six'), lucky, extra: pos('extra'), frozen: pos('frozen'), frate: often('frate'), froze: pos('frozePts'), flip3: pos('flip3'), flip3Pts: pos('flip3Pts'), f3rate: often('f3rate', false, 'flip3N'), chance: pos('chance'), chancePts: pos('chancePts'), killed: pos('killed'), murdered: pos('murdered'), kills: pos('kills'), murders: pos('murders'), took: pos('took'), oneWon: pos('oneWon'), one: pos('one'), oneLost: pos('oneLost'), specials: pos('specials'), drew: pos('drew'), gave: pos('gave'), kept: pos('kept'), gaveF: pos('gaveF'), hit3: pos('hit3'), hitrate: often('hitrate', false, 'gave3', 5), out3: pos('out3'), saved3: often('saved3', false, 'got3', 5) } };
   };
 
-  return { LD, isF7, cardsOf, lost1, give, gave, used, waiting, touch, blend, APP, reopen, fixing, close, putBack, recKey, pick, trimLog, code, SPECIAL, special, spread, house, forced, def, played, fresh, lead, MODS, MAX_ROUND, uid, clone, norm, tidy, placeholder, near, empty, has, flip7, pts, breakdown, possible, checkTyped, total, full, anyScore, after, leaders, newGame, addRound, step, stamp, merge, same, patch, warnings, cleanDoc, people, summary, rank, top, stats };
+  return { murderer, pileOf, LD, isF7, cardsOf, lost1, give, gave, used, waiting, touch, blend, APP, reopen, fixing, close, putBack, recKey, pick, trimLog, code, SPECIAL, special, spread, house, forced, def, played, fresh, lead, MODS, MAX_ROUND, uid, clone, norm, tidy, placeholder, near, empty, has, flip7, pts, breakdown, possible, checkTyped, total, full, anyScore, after, leaders, newGame, addRound, step, stamp, merge, same, patch, warnings, cleanDoc, people, summary, rank, top, stats };
 })();
 if (typeof module !== 'undefined') module.exports = F7;

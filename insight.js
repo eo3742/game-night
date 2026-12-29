@@ -22,7 +22,7 @@ const INSIGHT = (() => {
     if (!g.winners.length) for (const p of P) p.won = false;
     const o = { id: g.id, kind: g.kind, at: g.at, low, P, sides, teams, goal: d?.span || low ? 0 : g.goal || 0, ph: g.kind === 'phase10', cup: g.cup, g: g.g, rounds: g.rounds, set: g.set, setn: g.setn, N, lines: null };
     if (g.g && g.g.rounds.length > 1 && !d?.solo && g.kind !== 'phase10' && !F7.spread(g.g)) {
-      const full = g.g.rounds.filter(r => g.g.players.every(p => F7.has(r.e[p.id])) || GAMES.rolls(g.kind)), run = {}; o.lines = full.map(r => Object.fromEntries(P.map(p => [p.key, run[p.key] = (run[p.key] || 0) + (low ? -1 : 1) * F7.pts(r.e[p.pid])])));
+      const full = g.g.rounds.filter(r => F7.isF7(g.kind) && F7.full(g.g, r) || g.g.players.every(p => F7.has(r.e[p.id])) || GAMES.rolls(g.kind)), run = {}; o.lines = full.map(r => Object.fromEntries(P.map(p => [p.key, run[p.key] = (run[p.key] || 0) + (low ? -1 : 1) * F7.pts(r.e[p.pid])])));
       if (GAMES.rolls(g.kind)) for (const p of P) for (const l of o.lines) l[p.key] ??= 0;
       if (o.lines.length < 2) o.lines = null;
     }

@@ -131,7 +131,7 @@ const GAMES = (() => {
   // ---- house rules: saved in the game as `hr`, only what differs from the usual rules ----
   const rule = (d, k) => { const o = d?.hr; if (o && o[k] !== undefined) return o[k]; return d?.opts?.find(x => x.k === k)?.v; };
   // every rule that can change for a game: its own list, then what each card is worth
-  const options = kind => { const d = G[kind]; if (!d) return kind === 'flip7' || kind === 'liquid' ? [{ k: 'bonus', t: 'Points for a Flip 7', v: 15, n: [0, 100] }, ...(kind === 'liquid' ? [{ k: 'minus', t: 'Busting with the 1 card loses points', v: true }] : [])] : [];
+  const options = kind => { const d = G[kind]; if (!d) return kind === 'flip7' || kind === 'liquid' ? [{ k: 'bonus', t: 'Points for a Flip 7', v: 15, n: [0, 100] }, ...(kind === 'liquid' ? [{ k: 'only1', t: 'Get the 1 without busting and only you score', v: true }, { k: 'minus', t: 'Busting with the 1 card loses points', v: true }] : [])] : [];
     return [...(d.opts || []), ...(ROLL(kind) || kind === 'skipbo' || /^x-/.test(kind) ? [] : (d.cards || []).map(c => ({ k: 'c_' + c[0], t: String(c[1]), v: c[2], n: [-1000, 1000], card: true })))]; };
   const allowed = (x, v) => x.c ? x.c.some(c => c[0] === v) : x.n ? Number.isInteger(v) && v >= x.n[0] && v <= x.n[1] : typeof v === 'boolean';
   const cleanRules = (kind, hr) => {
@@ -403,7 +403,7 @@ const GAMES = (() => {
 
   // ---- setups: scores are only compared between games played the same way ----
   // The same game, to the same score or number of rounds, with the same scoring rules. Rules that only remind people of something don't count.
-  const REMIND = ['lay', 'must', 'pen'];
+  const REMIND = ['lay', 'must', 'pen', 'only1'];
   const setup = (kind, goal, g) => {
     const d = G[kind], diff = g?.spec ? [] : fixed(kind).filter(x => !REMIND.includes(x.k)).map(x => [x.k, g?.rs?.[x.k] ?? g?.hr?.[x.k] ?? x.v, x.v]).filter(x => x[1] !== x[2]), n = Number(goal).toLocaleString('en-US'), long = !d || d.goal;
     const parts = [long ? kind === 'golf' ? `${n} hole${goal === 1 ? '' : 's'}` : d?.span ? `${n} round${goal === 1 ? '' : 's'}` : d?.low ? `ends at ${n}` : `to ${n}` : '', ...diff.filter(x => x[0] === 'open').map(x => `${x[1].toLocaleString('en-US')} to start`), diff.some(x => x[0] !== 'open') ? 'house rules' : ''].filter(Boolean);

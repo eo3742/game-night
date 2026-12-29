@@ -104,7 +104,7 @@ ${group('Scoring', tick('quick', 'Quick scoring', dev.quick, 'One number for eac
 ${group('My numbers', `<label class="set stackd"><span>How much to show</span><select data-level="1" aria-label="How much to show">${[1, 2, 3].map(n => `<option value="${n}" ${n === (dev.level || 1) ? 'selected' : ''}>${LEVEL[n]}</option>`).join('')}</select></label>` + tick('ach', 'Achievements', dev.ach, 'Things to reach, all about your own games.') + tick('charts', 'Charts', dev.charts, 'One line, for one person at a time.'))}
 ${group('Sound and movement', tick('sound', 'Sound effects', dev.sound) + tick('anim', 'Animations', dev.anim))}
 ${group('Your data', (inClaude ? '' : go('cloud', 'cloud', 'Cloud sync')) + (installable() ? go('install', 'phone', 'Install this app') : '') + go('backups', 'box', 'Backups') + go('export', 'save', 'Save a copy to a file') + (can ? go('import', 'open', 'Bring in a file') + go('tally', 'reset', 'Reset win tally') : ''))}
-<p class="muted">${esc(net()[2])}</p>${inClaude ? '' : '<p class="muted">Website version 36</p>'}`);
+<p class="muted">${esc(net()[2])}</p>${inClaude ? '' : '<p class="muted">Website version 37</p>'}`);
 }
 let shareMode = 'watch';
 function share() {

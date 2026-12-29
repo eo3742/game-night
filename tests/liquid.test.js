@@ -18,6 +18,21 @@ const a=rt(g),b=rt(g);const a0=F7.clone(a);a.rounds[0].e.b.kc=true;F7.stamp(a0,a
 const prof=F7.people(Object.fromEntries(P.map(p=>[p.id,{name:p.name,aka:[],into:null,hide:false}])));const d=rt({...g,status:'done',winner:'b'}),s=F7.summary(d.id,d,prof);eq(s.kind,'liquid');const S=F7.stats([s]).players,x=k=>S.find(p=>p.key===k);
 eq([x('a').killed,x('a').one,x('a').oneBust,x('a').oneLost],[1,1,1,29]);eq([x('b').kills,x('b').murders,x('b').gave],[1,1,2]);eq(x('c').murdered,1);eq(x('c').chance,0);
 eq(F7.top([s],5).length,0);
+
+// the rule book: Murder the Modifiers and the 1
+const R=(e,more)=>{const g=mk(more);g.rounds[0].e=e;const x=rt(g);return Object.assign(P.map(p=>F7.total(x,p.id)),{g:x});},is=(l,want)=>A.deepStrictEqual([...l],want);
+is(R({a:E([5],{mu:true}),b:E([10],{m:['+4','×2']}),c:E([9],{m:['+8']})}),[5+1+3,10,9]);
+is(R({a:E([5,6],{mu:true,m:['×2','+10']}),b:E([10]),c:E([9])}),[11+3,10,9]);                                   // their own are worth 1 each too
+is(R({a:E([5],{mu:true,m:[...F7.MODS]}),b:E([10],{m:['+4']}),c:E([9])}),[5+7,10,9]);                              // 7 is the most, however often a card was tapped
+is(R({a:E([],{mu:true}),b:E([10]),c:E([9])}),[1,10,9]);A.ok(F7.has(E([],{mu:true})));
+is(R({a:E([5],{mu:true,b:true,m:['+8']}),b:E([10],{m:['+4','+8']}),c:E([9],{m:['+2']})}),[0,14,11]);               // a bust loses the pile and stops the murdering
+let w=R({a:E([10,3,1,5]),b:E([10,11]),c:E([9],{f:true})});is(w,[19,0,0]);A.equal(F7.breakdown(w.g.rounds[0].e.b),'0, because somebody else got the 1');
+is(R({a:E([10,3,1],{b:true,dn:3}),b:E([10,11]),c:E([9],{f:true})}),[-17,21,9]);                                    // the examples in the book
+w=R({a:E([10,3,1,5])});is(w,[19,0,0]);A.ok(F7.full(w.g,w.g.rounds[0]));w.g.p='a';A.equal(F7.step(w.g).k,'round');    // the round is over without scoring the rest
+is(R({a:E([10,3,1,5]),b:E([],{t:30}),c:E([9],{mu:true})}),[19,0,0]);is(R({a:E([10,1]),b:E([8]),c:E([9])},{hr:{only1:false}}),[11,8,9]);
+// finished games from before this rule keep their scores, unfinished ones follow the book
+{const g=mk();g.rounds[0].e={a:E([10,1]),b:E([8]),c:E([9])};delete g.rs.only1;A.equal(F7.total(rt({...g,status:'done',winner:'a'}),'b'),8);A.equal(F7.total(rt(rt({...g,status:'done',winner:'a'})),'b'),8);A.equal(F7.total(rt(g),'b'),0);}
+// plain Flip 7 is never changed by any of it
+{const g=F7.newGame(P,200,'a','dev','flip7');g.rounds[0].e={a:E([10,1]),b:E([8],{m:['+4']}),c:E([9])};const x=rt(g);is(P.map(p=>F7.total(x,p.id)),[11,12,9]);}
+{const x=R({a:E([5],{mu:true}),b:E([10],{m:['+4','×2']}),c:E([9])}).g,y=rt({...x,status:'done',winner:'a'}),S=F7.stats([F7.summary(y.id,y,prof)]).players,z=k=>S.find(p=>p.key===k);A.deepStrictEqual([z('a').murders,z('a').took,z('b').murdered,z('b').extra],[1,2,2,0]);A.deepStrictEqual(rt(x),x);}
 console.log(`liquid ok, ${n} checks`);
-// one Murder the Modifiers that hits two people is one card used, and two people hit
-{const g=mk();g.rounds[0].e={a:E([5]),b:E([6]),c:E([7])};F7.give(g,0,'mm','a','b');F7.give(g,0,'mm','a','c');const d=rt({...g,status:'done',winner:'c'}),S=F7.stats([F7.summary(d.id,d,prof)]).players,x=k=>S.find(p=>p.key===k);A.deepStrictEqual([x('a').drew,x('a').gave,x('a').murders,x('b').murdered,x('c').murdered],[1,1,1,1,1]);}
