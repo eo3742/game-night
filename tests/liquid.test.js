@@ -19,3 +19,5 @@ const prof=F7.people(Object.fromEntries(P.map(p=>[p.id,{name:p.name,aka:[],into:
 eq([x('a').killed,x('a').one,x('a').oneBust,x('a').oneLost],[1,1,1,29]);eq([x('b').kills,x('b').murders,x('b').gave],[1,1,2]);eq(x('c').murdered,1);eq(x('c').chance,0);
 eq(F7.top([s],5).length,0);
 console.log(`liquid ok, ${n} checks`);
+// one Murder the Modifiers that hits two people is one card used, and two people hit
+{const g=mk();g.rounds[0].e={a:E([5]),b:E([6]),c:E([7])};F7.give(g,0,'mm','a','b');F7.give(g,0,'mm','a','c');const d=rt({...g,status:'done',winner:'c'}),S=F7.stats([F7.summary(d.id,d,prof)]).players,x=k=>S.find(p=>p.key===k);A.deepStrictEqual([x('a').drew,x('a').gave,x('a').murders,x('b').murdered,x('c').murdered],[1,1,1,1,1]);}

@@ -82,12 +82,23 @@ const ACT = {
   },
   mod(v) { hint = ''; typedMsg = null; act(g => { const e = entry(g); e.b = false; e.t = null; e.m = e.m.includes(v) ? e.m.filter(x => x !== v) : [...e.m, v]; }); },
   bust() { if (F7.def(G())) return edit2(e => { e.b = !e.b; delete e.z; if (e.b) { delete e.a; if (e.hc) delete e.q; e.t = null; } }); hint = ''; typedMsg = null; act(g => { const e = entry(g); e.b = !e.b; delete e.dn; }); },
-  special(k) { hint = ''; typedMsg = null; act(g => { const e = entry(g); if (e[k]) { delete e[k]; if (e.by) { delete e.by[k]; if (!Object.keys(e.by).length) delete e.by; } if (k === 'f3') delete e.lb; } else { e[k] = true; if (k === 'mm') { hint = e.m.length ? 'All their bonus cards are gone.' : ''; e.m = []; } if (k === 'kc') hint = 'Was it a card you tapped? Tap it again to take it off.'; } }); },
+  special(k) { hint = ''; typedMsg = null; act(g => { const e = entry(g); if (e[k]) { delete e[k]; if (e.by) { delete e.by[k]; if (!Object.keys(e.by).length) delete e.by; } if (k === 'f3') delete e.lb; } else { e[k] = true; if (k === 'kc') hint = 'Was it a card you tapped? Tap it again to take it off.'; } }); },
   dup(n) { act(g => { const e = entry(g); if (e.dn === +n) delete e.dn; else e.dn = +n; }); },
   from(v) { const [k, id] = v.split(','); act(g => { F7.give(g, g.r, k, id, g.p); }); },
   late3(v) { act(g => { const e = entry(g); if (v) e.lb = true; else delete e.lb; }); },
   gavebox() { gaveBox(); },
-  gavecard(v) { const [k, id] = v.split(','); act(g => { const on = F7.give(g, g.r, k, g.p, id), e = g.rounds[g.r].e[id]; if (on && k === 'mm') e.m = []; if (!on && !e.by?.[k]) { delete e[k]; if (!F7.has(e) && !F7.special(e).length) delete g.rounds[g.r].e[id]; } }); gaveBox(); },
+  // Murder the Modifiers: whoever is up played it, and the people picked lose their bonus cards. Tapping again gives them back
+  murderbox() { murderBox(); },
+  murder(v) {
+    const g0 = G(), me = g0.p, hit = p => !!g0.rounds[g0.r].e[p.id]?.by?.mm?.includes(me), others = g0.players.filter(p => p.id !== me), L = v ? g0.players.filter(p => p.id === v) : others.every(hit) ? others : others.filter(p => !hit(p)); if (refused()) return;
+    hint = ''; typedMsg = null;
+    act(g => { const E = g.rounds[g.r].e; for (const p of L) {
+      const on = F7.give(g, g.r, 'mm', me, p.id), e = E[p.id], key = g.id + g.r + p.id;
+      if (on) { if (e.m.length) murdered[key] = e.m; e.m = []; }
+      else if (!e.by?.mm) { delete e.mm; if (!e.m.length && murdered[key]) e.m = murdered[key]; delete murdered[key]; if (!F7.has(e) && !F7.special(e).length) delete E[p.id]; }
+    } }); murderBox();
+  },
+  gavecard(v) { const [k, id] = v.split(','); act(g => { const on = F7.give(g, g.r, k, g.p, id), e = g.rounds[g.r].e[id]; if (!on && !e.by?.[k]) { delete e[k]; if (!F7.has(e) && !F7.special(e).length) delete g.rounds[g.r].e[id]; } }); gaveBox(); },
   freeze() { hint = ''; typedMsg = null; act(g => { const e = entry(g); if (e.f) { delete e.f; if (e.by) { delete e.by.f; if (!Object.keys(e.by).length) delete e.by; } } else e.f = true; }); },
   clear() { if (F7.def(G())?.teams) return act(g => { g.rounds[g.r].e = {}; GAMES.fix(g); }); if (F7.def(G())) return edit2(e => { for (const k of ['a', 'ph', 'w', 'q', 'z', 'en', 'bd', 'tr', 'hc', 'cy', 'jd', 'jr']) delete e[k]; e.b = false; e.t = null; }); hint = ''; typedMsg = null; act(g => { delete g.rounds[g.r].e[g.p]; }); },
   undo: () => jump('past', 'fut'), redo: () => jump('fut', 'past'),

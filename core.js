@@ -67,6 +67,8 @@ const F7 = (() => {
   const give = (g, r, k, from, to) => { const E = g.rounds[r].e, e = E[to] ??= empty(), l = e.by?.[k] || [], off = l.includes(from), now = off ? l.filter(x => x !== from) : k === 'f' ? [from] : [...l, from].slice(-3); e.by = { ...e.by, [k]: now }; if (!now.length) delete e.by[k]; if (!Object.keys(e.by).length) delete e.by; if (!off) e[k] = true; return !off; };
   // what one player's cards did to others in a round: [card, who got it, whether it made them bust]. Two Flip 3s in one round: the last one counts
   const gave = (g, i, id) => g.players.flatMap(p => { const e = g.rounds[i].e[p.id]; return EVERY.filter(k => e?.[k] && !(k === 'f' && e.b) && e.by?.[k]?.includes(id)).map(k => ({ k, to: p.id, bust: k === 'f3' && !!e.b && !e.lb && e.by.f3.at(-1) === id })); });
+  // the same, with one Murder the Modifiers counted once however many people it hit
+  const used = (g, i, id) => { const L = gave(g, i, id), M = L.filter(x => x.k === 'mm'); return M.length > 1 ? [...L.filter(x => x.k !== 'mm'), M.find(x => x.to !== id)] : L; };
   const SPECIAL = { f: 'frozen', f3: 'Flip 3', s2: 'Second Chance', kc: 'Card killed', mm: 'Modifiers murdered' }, special = e => Object.keys(SPECIAL).filter(k => e?.[k] === true && !(k === 'f' && e.b));
   const breakdown = e => adds(e) + (has(e) ? special(e).map(k => ', ' + (k === 'kc' || k === 'mm' ? SPECIAL[k].toLowerCase() : SPECIAL[k])).join('') : '');
   const adds = e => {
@@ -394,7 +396,7 @@ const F7 = (() => {
           if (inn && v > 0) R.round.push({ v, who: s.name, note: `round ${i + 1}`, at: g.at });
           if (inn) x.top = Math.max(x.top, v);
           if (e?.f3) { x.flip3++; x.flip3Pts += v; if (has(e) && !skip) { x.flip3N++; if (e.b) x.flip3Bust++; } }
-          for (const q of gave(g.g, i, s.pid)) { x.drew++; if (q.to === s.pid) { x.kept++; continue; } x.gave++; if (q.k === 'f') x.gaveF++; if (q.k === 'kc') x.kills++; if (q.k === 'mm') x.murders++; if (q.k === 'f3' && has(r.e[q.to])) { x.gave3++; if (q.bust) x.hit3++; } }
+          for (const q of used(g.g, i, s.pid)) { x.drew++; if (q.to === s.pid) { x.kept++; continue; } x.gave++; if (q.k === 'f') x.gaveF++; if (q.k === 'kc') x.kills++; if (q.k === 'mm') x.murders++; if (q.k === 'f3' && has(r.e[q.to])) { x.gave3++; if (q.bust) x.hit3++; } }
           if (e?.f3 && has(e) && !skip && e.by?.f3?.some(q => q !== s.pid)) { x.got3++; if (e.b && !e.lb && e.by.f3.at(-1) !== s.pid) x.out3++; }
           if (e?.s2) { x.chance++; x.chancePts += v; }
           if (e?.kc) x.killed++; if (e?.mm) x.murdered++;
@@ -437,6 +439,6 @@ const F7 = (() => {
         bold: often('brate', false, 'br'), safe: often('brate', true, 'br'), dare: often('held', false, 'stops'), chick: often('held', true, 'stops'), six: pos('six'), lucky, extra: pos('extra'), frozen: pos('frozen'), frate: often('frate'), froze: pos('frozePts'), flip3: pos('flip3'), flip3Pts: pos('flip3Pts'), f3rate: often('f3rate', false, 'flip3N'), chance: pos('chance'), chancePts: pos('chancePts'), killed: pos('killed'), murdered: pos('murdered'), kills: pos('kills'), murders: pos('murders'), one: pos('one'), oneLost: pos('oneLost'), specials: pos('specials'), drew: pos('drew'), gave: pos('gave'), kept: pos('kept'), gaveF: pos('gaveF'), hit3: pos('hit3'), hitrate: often('hitrate', false, 'gave3', 5), out3: pos('out3'), saved3: often('saved3', false, 'got3', 5) } };
   };
 
-  return { LD, isF7, cardsOf, lost1, give, gave, waiting, touch, blend, APP, reopen, fixing, close, putBack, recKey, pick, trimLog, code, SPECIAL, special, spread, house, forced, def, played, fresh, lead, MODS, MAX_ROUND, uid, clone, norm, tidy, placeholder, near, empty, has, flip7, pts, breakdown, possible, checkTyped, total, full, anyScore, after, leaders, newGame, addRound, step, stamp, merge, same, patch, warnings, cleanDoc, people, summary, rank, top, stats };
+  return { LD, isF7, cardsOf, lost1, give, gave, used, waiting, touch, blend, APP, reopen, fixing, close, putBack, recKey, pick, trimLog, code, SPECIAL, special, spread, house, forced, def, played, fresh, lead, MODS, MAX_ROUND, uid, clone, norm, tidy, placeholder, near, empty, has, flip7, pts, breakdown, possible, checkTyped, total, full, anyScore, after, leaders, newGame, addRound, step, stamp, merge, same, patch, warnings, cleanDoc, people, summary, rank, top, stats };
 })();
 if (typeof module !== 'undefined') module.exports = F7;
