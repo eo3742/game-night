@@ -36,4 +36,6 @@ is(R({a:E([],{t:20,mu:true}),b:E([10],{m:['+4']}),c:E([],{t:9,m:['+8']})}),[23,1
 // plain Flip 7 is never changed by any of it
 {const g=F7.newGame(P,200,'a','dev','flip7');g.rounds[0].e={a:E([10,1]),b:E([8],{m:['+4']}),c:E([9])};const x=rt(g);is(P.map(p=>F7.total(x,p.id)),[11,12,9]);}
 {const x=R({a:E([5],{mu:true}),b:E([10],{m:['+4','×2']}),c:E([9])}).g,y=rt({...x,status:'done',winner:'a'}),S=F7.stats([F7.summary(y.id,y,prof)]).players,z=k=>S.find(p=>p.key===k);A.deepStrictEqual([z('a').murders,z('a').took,z('b').murdered,z('b').extra],[1,2,2,0]);A.deepStrictEqual(rt(x),x);}
+// staying is a note: it's kept, it never scores, and a bust or a freeze replaces it
+for(const k of ['flip7','liquid']){const g=F7.newGame(P,200,'a','dev',k);g.rounds[0].e={a:E([5],{st:true}),b:E([6],{st:true,b:true}),c:E([],{st:true})};const x=rt(g),e=x.rounds[0].e;A.deepStrictEqual([e.a.st,e.b.st,e.c.st,F7.pts(e.a),F7.has(e.c),F7.out(e.a),F7.out(e.b),F7.out(E([5],{f:true,st:true})),F7.out(E([5])),F7.out(undefined)],[true,undefined,true,5,false,'stayed','busted','frozen','','']);const y=F7.clone(x);delete y.rounds[0].e.a.st;A.equal(F7.same(x,y),false);}
 console.log(`liquid ok, ${n} checks`);

@@ -90,7 +90,9 @@ const ACT = {
       e.m = e.m.includes(v) ? e.m.filter(x => x !== v) : [...e.m, v];
     });
   },
-  bust() { if (F7.def(G())) return edit2(e => { e.b = !e.b; delete e.z; if (e.b) { delete e.a; if (e.hc) delete e.q; e.t = null; } }); hint = ''; typedMsg = null; act(g => { const e = entry(g); if (!e.b && e.mu) e.m = F7.pileOf(g.rounds[g.r], e).slice(); e.b = !e.b; delete e.dn; }); },
+  bust() { if (F7.def(G())) return edit2(e => { e.b = !e.b; delete e.z; if (e.b) { delete e.a; if (e.hc) delete e.q; e.t = null; } }); hint = ''; typedMsg = null; act(g => { const e = entry(g); if (!e.b && e.mu) e.m = F7.pileOf(g.rounds[g.r], e).slice(); e.b = !e.b; delete e.dn; delete e.st; }); },
+  // done for this round, so the player boxes can show who is still playing
+  stay() { hint = ''; typedMsg = null; act(g => { const e = entry(g); if (e.st) { delete e.st; if (!F7.has(e) && !F7.special(e).length) delete g.rounds[g.r].e[g.p]; } else if (!F7.out(e)) e.st = true; }); },
   special(k) { hint = ''; typedMsg = null; act(g => { const e = entry(g); if (e[k]) { delete e[k]; if (e.by) { delete e.by[k]; if (!Object.keys(e.by).length) delete e.by; } if (k === 'f3') delete e.lb; } else { e[k] = true; if (k === 'kc') hint = 'Was it a card you tapped? Tap it again to take it off.'; } }); },
   dup(n) { act(g => { const e = entry(g); if (e.dn === +n) delete e.dn; else e.dn = +n; }); },
   from(v) { const [k, id] = v.split(','); act(g => { F7.give(g, g.r, k, id, g.p); }); },
@@ -98,8 +100,8 @@ const ACT = {
   gavebox() { gaveBox(); },
   // Murder the Modifiers: whoever has the card collects everybody's bonus cards. There's only one, so it can only be with one person
   murder() { hint = ''; typedMsg = null; act(g => { const E = g.rounds[g.r].e, e = entry(g), on = !e.mu; for (const x of Object.values(E)) delete x.mu; if (on) e.mu = true; }); },
-  gavecard(v) { const [k, id] = v.split(','); act(g => { const on = F7.give(g, g.r, k, g.p, id), e = g.rounds[g.r].e[id]; if (!on && !e.by?.[k]) { delete e[k]; if (!F7.has(e) && !F7.special(e).length) delete g.rounds[g.r].e[id]; } }); gaveBox(); },
-  freeze() { hint = ''; typedMsg = null; act(g => { const e = entry(g); if (e.f) { delete e.f; if (e.by) { delete e.by.f; if (!Object.keys(e.by).length) delete e.by; } } else e.f = true; }); },
+  gavecard(v) { const [k, id] = v.split(','); act(g => { const on = F7.give(g, g.r, k, g.p, id), e = g.rounds[g.r].e[id]; if (!on && !e.by?.[k]) { delete e[k]; if (!F7.has(e) && !F7.special(e).length && !e.st) delete g.rounds[g.r].e[id]; } }); gaveBox(); },
+  freeze() { hint = ''; typedMsg = null; act(g => { const e = entry(g); if (e.f) { delete e.f; if (e.by) { delete e.by.f; if (!Object.keys(e.by).length) delete e.by; } } else { e.f = true; delete e.st; } }); },
   clear() { if (F7.def(G())?.teams) return act(g => { g.rounds[g.r].e = {}; GAMES.fix(g); }); if (F7.def(G())) return edit2(e => { for (const k of ['a', 'ph', 'w', 'q', 'z', 'en', 'bd', 'tr', 'hc', 'cy', 'jd', 'jr']) delete e[k]; e.b = false; e.t = null; }); hint = ''; typedMsg = null; act(g => { delete g.rounds[g.r].e[g.p]; }); },
   undo: () => jump('past', 'fut'), redo: () => jump('fut', 'past'),
   next(sure) {
@@ -220,7 +222,7 @@ function typeIn(text, pid) {
   }
   $('typed')?.removeAttribute('aria-invalid');
   if (o) edit2((e, g) => { delete e.a; delete e.z; e.b = false; e.t = v === '' ? null : +v; if (RAW(g, e)) { if (v === '') delete e.q; else e.q = +v; } }, key, pid);
-  else act(g => { if (pid) g.p = pid; const R = g.rounds[g.r].e, f = Object.fromEntries(F7.special(R[id]).map(k => [k, true])); if (R[id]?.by && Object.keys(f).length) f.by = R[id].by; const m = F7.murderer(g.rounds[g.r]) && R[id]?.m.length ? R[id].m : []; if (v === '' && !Object.keys(f).length && !m.length) delete R[id]; else R[id] = { ...F7.empty(), m, t: v === '' ? null : +v, ...f }; }, key);
+  else act(g => { if (pid) g.p = pid; const R = g.rounds[g.r].e, f = Object.fromEntries(F7.special(R[id]).map(k => [k, true])); if (R[id]?.by && Object.keys(f).length) f.by = R[id].by; if (R[id]?.st) f.st = true; const m = F7.murderer(g.rounds[g.r]) && R[id]?.m.length ? R[id].m : []; if (v === '' && !Object.keys(f).length && !m.length) delete R[id]; else R[id] = { ...F7.empty(), m, t: v === '' ? null : +v, ...f }; }, key);
   typedMsg = bad; draw(); say();
 }
 document.addEventListener('input', ev => { if (ev.target.id === 'typed') typeIn(ev.target.value); });

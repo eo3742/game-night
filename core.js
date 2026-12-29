@@ -3,7 +3,7 @@
 //
 // A game:  {v:2, id, status:'live'|'done'|'early', players:[{id,name,guest}], rounds:[{d, e:{playerId: entry}}],
 //           r, p, goal, created, at, winner, keeper, log, u, x}
-// An entry: {c:[number cards], m:[bonus cards], b:busted, t:typed score or null, f:frozen, f3:got a Flip Three, s2:got a Second Chance, kc:one of their cards was killed, mu:has Murder the Modifiers (both only in Liquid Death; mm is an older way of marking who lost bonus cards), dn:the number they got twice while holding the 1 (Liquid Death: they lose those points), by:{f, f3, s2, kc, mm: who drew each of those cards, possibly this player}, lb:busted later in the round, not on the Flip Three, o:busted before anyone reached the goal}
+// An entry: {c:[number cards], m:[bonus cards], b:busted, t:typed score or null, f:frozen, st:chose to stay (only a note, it never changes a score), f3:got a Flip Three, s2:got a Second Chance, kc:one of their cards was killed, mu:has Murder the Modifiers (both only in Liquid Death; mm is an older way of marking who lost bonus cards), dn:the number they got twice while holding the 1 (Liquid Death: they lose those points), by:{f, f3, s2, kc, mm: who drew each of those cards, possibly this player}, lb:busted later in the round, not on the Flip Three, o:busted before anyone reached the goal}
 //   d = dealer's id, r/p = round and player being scored, u = last change (ms), x = in the bin
 // So that several phones can change one game at once, some things carry their own time:
 //   who {playerId: [joined, left, the seat they had before they were named]}, so = seating order, et = ended or reopened, xt = binned or restored
@@ -12,7 +12,7 @@
 //   auto = an empty game put away by the app, not by a person      need = the oldest version of the app that may change this record
 if (typeof module !== 'undefined') globalThis.GAMES = require('./games.js');
 const F7 = (() => {
-  const APP = 7;                                    // this version of the app, for `need`
+  const APP = 8;                                    // this version of the app, for `need`
   // the rules of another game, or nothing for Flip 7
   const def = g => g?.kind && (g.spec || Object.hasOwn(GAMES.defs, g.kind)) ? GAMES.of(g) : null;
   // Flip 7 comes in more than one edition. They share these rules, screens and statistics; the Liquid Death one is marked with kind: 'liquid'
@@ -48,6 +48,8 @@ const F7 = (() => {
   // ---- one round ----
   const empty = () => ({ c: [], m: [], b: false, t: null });
   const has = e => !!e && (e.b || e.f === true || e.t != null || e.c.length > 0 || e.m.length > 0 || e.mu === true);
+  // out until the next round: a bust and a freeze say so themselves, staying is marked by hand
+  const out = e => e?.b ? 'busted' : e?.f === true ? 'frozen' : e?.st === true ? 'stayed' : '';
   const flip7 = e => !!e && !e.b && e.t == null && e.c.length === 7;
   // ×2 doubles the number cards only; plus cards and the Flip 7 bonus are added after
   // Liquid Death: busting with the 1 card in front of you takes away your number cards, and the one that made you bust
@@ -167,7 +169,7 @@ const F7 = (() => {
   // ---- two or more people scoring the same game ----
   // Each score carries the time it changed (e.u), and everything else about the game shares one time (g.s).
   const frame = g => JSON.stringify([g.rounds.map(r => [r.k, r.d, r.pen]), g.status, g.winner, g.at, g.players, g.goal, g.hr || null]);
-  const bare = e => { const { c, m, b, t, f } = e || empty(); return JSON.stringify([c, m, b, e && (e.q != null || e.w || e.z || e.h) ? 0 : t, !!f, !!e?.f3, !!e?.s2, !!e?.o, ...Object.keys(SPECIAL).map(k => (e?.by?.[k] || []).join('+')), !!e?.lb, !!e?.kc, !!e?.mm, !!e?.mu, e?.dn || 0, ...GAMES.extra(e)]); };
+  const bare = e => { const { c, m, b, t, f } = e || empty(); return JSON.stringify([c, m, b, e && (e.q != null || e.w || e.z || e.h) ? 0 : t, !!f, !!e?.st, !!e?.f3, !!e?.s2, !!e?.o, ...Object.keys(SPECIAL).map(k => (e?.by?.[k] || []).join('+')), !!e?.lb, !!e?.kc, !!e?.mm, !!e?.mu, e?.dn || 0, ...GAMES.extra(e)]); };
   const trim = cut => Object.fromEntries(Object.entries(cut).sort((x, y) => Math.max(0, ...Object.values(y[1])) - Math.max(0, ...Object.values(x[1])) || (x[0] < y[0] ? -1 : 1)).slice(0, 40));
   // the parts of a game that have a time of their own, in a fixed order
   const recKey = x => [x.k || x.r, x.p, x.u].join();
@@ -291,7 +293,7 @@ const F7 = (() => {
     if (!e || typeof e !== 'object') return null;
     const c = [...new Set((Array.isArray(e.c) ? e.c : []).filter(n => Number.isInteger(n) && n >= 0 && n <= 12))].slice(0, 7);
     const m = [...new Set((Array.isArray(e.m) ? e.m : []).filter(x => MODS.includes(x)))];
-    return { c, m, b: e.b === true, t: Number.isFinite(e.t) ? Math.round(num(e.t, 0, 200, 0)) : null, ...(e.f === true ? { f: true } : {}), ...(e.f3 === true ? { f3: true } : {}), ...(e.s2 === true ? { s2: true } : {}), ...(e.kc === true ? { kc: true } : {}), ...(e.mm === true ? { mm: true } : {}), ...(e.mu === true ? { mu: true } : {}), ...(e.b === true && Number.isInteger(e.dn) && e.dn > 1 && e.dn < 13 ? { dn: e.dn } : {}), ...cardsBy(e), ...(e.lb === true && e.f3 === true ? { lb: true } : {}), ...(e.o === true ? { o: true } : {}), ...(e.u ? { u: num(e.u, 0, 9e15, 0) } : {}) };
+    return { c, m, b: e.b === true, t: Number.isFinite(e.t) ? Math.round(num(e.t, 0, 200, 0)) : null, ...(e.f === true ? { f: true } : {}), ...(e.st === true && e.b !== true && e.f !== true ? { st: true } : {}), ...(e.f3 === true ? { f3: true } : {}), ...(e.s2 === true ? { s2: true } : {}), ...(e.kc === true ? { kc: true } : {}), ...(e.mm === true ? { mm: true } : {}), ...(e.mu === true ? { mu: true } : {}), ...(e.b === true && Number.isInteger(e.dn) && e.dn > 1 && e.dn < 13 ? { dn: e.dn } : {}), ...cardsBy(e), ...(e.lb === true && e.f3 === true ? { lb: true } : {}), ...(e.o === true ? { o: true } : {}), ...(e.u ? { u: num(e.u, 0, 9e15, 0) } : {}) };
   };
   const cleanGame = (g, id) => {
     if (!g || typeof g !== 'object') return null; g = GAMES.fromSwitch(g);
@@ -454,6 +456,6 @@ const F7 = (() => {
         bold: often('brate', false, 'br'), safe: often('brate', true, 'br'), dare: often('held', false, 'stops'), chick: often('held', true, 'stops'), six: pos('six'), lucky, extra: pos('extra'), frozen: pos('frozen'), frate: often('frate'), froze: pos('frozePts'), flip3: pos('flip3'), flip3Pts: pos('flip3Pts'), f3rate: often('f3rate', false, 'flip3N'), chance: pos('chance'), chancePts: pos('chancePts'), killed: pos('killed'), murdered: pos('murdered'), kills: pos('kills'), murders: pos('murders'), took: pos('took'), oneWon: pos('oneWon'), one: pos('one'), oneLost: pos('oneLost'), specials: pos('specials'), drew: pos('drew'), gave: pos('gave'), kept: pos('kept'), gaveF: pos('gaveF'), hit3: pos('hit3'), hitrate: often('hitrate', false, 'gave3', 5), out3: pos('out3'), saved3: often('saved3', false, 'got3', 5) } };
   };
 
-  return { murderer, pileOf, LD, isF7, cardsOf, lost1, give, gave, used, waiting, touch, blend, APP, reopen, fixing, close, putBack, recKey, pick, trimLog, code, SPECIAL, special, spread, house, forced, def, played, fresh, lead, MODS, MAX_ROUND, uid, clone, norm, tidy, placeholder, near, empty, has, flip7, pts, breakdown, possible, checkTyped, total, full, anyScore, after, leaders, newGame, addRound, step, stamp, merge, same, patch, warnings, cleanDoc, people, summary, rank, top, stats };
+  return { out, murderer, pileOf, LD, isF7, cardsOf, lost1, give, gave, used, waiting, touch, blend, APP, reopen, fixing, close, putBack, recKey, pick, trimLog, code, SPECIAL, special, spread, house, forced, def, played, fresh, lead, MODS, MAX_ROUND, uid, clone, norm, tidy, placeholder, near, empty, has, flip7, pts, breakdown, possible, checkTyped, total, full, anyScore, after, leaders, newGame, addRound, step, stamp, merge, same, patch, warnings, cleanDoc, people, summary, rank, top, stats };
 })();
 if (typeof module !== 'undefined') module.exports = F7;

@@ -1,8 +1,9 @@
 'use strict';
 // Where scores go in: the score pad of every game, Catan's dice, and quick scoring.
 // the way forward, with Bust (or whatever this game calls it) beside it so both stay in reach
-const bustBtn = (g, e) => { const d = F7.def(g), w = d ? d.bust : 'Bust'; return !w || d?.end === 'free' ? '' : btn('bust', d ? esc(w) + '!' : e?.b ? 'Busted' : 'Bust', 'danger', null, `id="bust" aria-pressed="${!!e?.b}"`); };
-const dock = (label, cls, off, bust = '') => `<div class="dock ${bust ? 'duo' : ''}">${bust}${btn('next', label, cls, null, `id="next" ${off ? 'disabled' : ''}`)}</div>`;
+const stayBtn = (g, e) => { const o = F7.out(e); return F7.def(g) ? '' : btn('stay', o === 'stayed' ? 'Stayed' : 'Stay', '', null, `id="stay" aria-pressed="${o === 'stayed'}" ${o === 'busted' || o === 'frozen' ? 'disabled' : ''}`); };
+const bustBtn = (g, e) => { const d = F7.def(g), w = d ? d.bust : 'Bust'; return !w || d?.end === 'free' ? '' : btn('bust', d ? esc(w) + '!' : e?.b ? 'Busted' : 'Bust', 'danger', null, `id="bust" aria-pressed="${!!e?.b}"`) + stayBtn(g, e); };
+const dock = (label, cls, off, bust = '') => `<div class="dock ${bust ? 'duo' : ''} ${bust.includes('id="stay"') ? 'trio' : ''}">${bust}${btn('next', label, cls, null, `id="next" ${off ? 'disabled' : ''}`)}</div>`;
 // after moving on, the pad starts at its top again, just under the player boxes
 let slid = -1e9;                                   // when the page last moved by itself: a second tap right after that would land on something else
 function topPad() { const p = $('pad'), t = $('top'), y = p.getBoundingClientRect().top, h = getComputedStyle(t).position === 'sticky' ? t.offsetHeight : 0; if (y < h - 2) { scrollBy(0, y - h - 6); slid = performance.now(); } }
@@ -27,13 +28,13 @@ function gaveBox() {
 function drawPad(g) {
   const pl = id => g.players.find(p => p.id === id), e = g.rounds[g.r].e[g.p] || F7.empty(), n = e.c.length, s = F7.step(g), W = F7.warnings(g, g.r, g.p, nm), d = g.rounds[g.r].d === g.p, ld = g.kind === F7.LD, one = ld && e.c.some(x => x > 1) && e.c.includes(1) && (g.hr?.minus ?? g.rs?.minus ?? true);
   const R = g.rounds[g.r], mid = ld && F7.murderer(R), M = mid && R.e[mid], pile = M ? F7.pileOf(R, M) : [], king = g.players.find(p => R.e[p.id]?.on), who1 = id => esc(nm(pl(id))), only = g.hr?.only1 ?? g.rs?.only1 ?? true;
-  const notes = !ld ? [] : [
+  const gone = F7.out(e), notes = [gone && gone !== 'busted' ? `${esc(nm(pl(g.p)))} ${gone === 'frozen' ? 'is frozen' : 'stayed'}, so they're out until the next round.` : '', ...!ld ? [] : [
     e.mu && !e.b ? `Murder the Modifiers: tap every bonus card in their pile. That's 1 point for the card, plus ${pile.length} for the pile.${e.t != null ? ' These are added to the score you typed, so type only their number cards.' : ''}` : '',
     e.mu && e.b ? 'They busted, so their pile is gone. Tap the bonus cards they had already collected. Ones flipped after that stay with whoever got them.' : '',
     M && !e.mu && !M.b ? `${who1(mid)} has Murder the Modifiers, so bonus cards go to them, for 1 point each.` : '',
     M && !e.mu && M.b && e.tk ? `${who1(mid)} had already taken ${e.tk.join(' and ')}. If it was flipped after they busted, tap it again.` : '',
     king && king.id !== g.p ? `${who1(king.id)} got the 1 and didn't bust, so everyone else scores 0.` : '',
-    e.on ? 'The 1: flip one more card, then the round ends. Everyone else scores 0. If that card makes them bust, tap Bust.' : !only && !e.b && e.c.includes(1) ? 'The 1: flip one more card, then the round ends for everyone.' : ''].filter(Boolean);
+    e.on ? 'The 1: flip one more card, then the round ends. Everyone else scores 0. If that card makes them bust, tap Bust.' : !only && !e.b && e.c.includes(1) ? 'The 1: flip one more card, then the round ends for everyone.' : '']].filter(Boolean);
   const typed = document.activeElement?.id === 'typed' || typedMsg?.bad ? null : e.b ? '' : e.t ?? '';
   const skip = s.k === 'next' && !F7.has(e), label = s.k === 'next' ? (skip ? 'Skip to ' : 'Next: ') + esc(nm(pl(s.p))) : s.k === 'need' ? `Score ${esc(nm(pl(g.p)))} first` : s.k === 'gap' ? 'Go to round ' + (s.r + 1) : s.k === 'finish' ? 'Finish game' : `${s.tied ? `Tied at ${s.tied}: start` : 'Start'} round ${g.rounds.length + 1}`;
   if (!$('pscore') || $('pad').dataset.k !== 'flip7') $('pad').dataset.k = 'flip7', last.delete($('pad')), put($('pad'), `<div class="row who"><b class="grow" id="who"></b><input id="typed" type="text" inputmode="numeric" autocomplete="off" aria-label="Or type the round score" placeholder="Type it"><span id="score" class="big"></span></div><p class="warn" id="tmsg" aria-live="polite" hidden></p><div id="pscore" class="pads"></div><div class="links" id="plinks"></div>`);
@@ -47,7 +48,7 @@ ${cameFrom(g, e)}
 <p id="note">${hint ? esc(hint) : F7.lost1(e) ? F7.breakdown(e) : e.b ? 'Tap Bust again to bring the cards back.' : F7.has(e) ? F7.breakdown(e) : 'Tap the cards they flipped.'}<span class="vh"> ${n} of 7 number cards</span></p>
 ${W.map(w => `<p class="warn" role="status">${esc(w)}</p>`).join('')}
 ${lateNote(g)}
-<div class="row acts">${fixer(g)}${btn('clear', 'Clear', '', null, F7.has(e) || F7.special(e).length ? '' : 'disabled')}${btn('undo', I.undo, 'icon', null, `aria-label="Undo" ${undo.gid === g.id && undo.past.length ? '' : 'disabled'}`)}${btn('redo', I.redo, 'icon', null, `aria-label="Redo" ${undo.gid === g.id && undo.fut.length ? '' : 'disabled'}`)}</div>
+<div class="row acts">${fixer(g)}${btn('clear', 'Clear', '', null, F7.has(e) || F7.special(e).length || e.st ? '' : 'disabled')}${btn('undo', I.undo, 'icon', null, `aria-label="Undo" ${undo.gid === g.id && undo.past.length ? '' : 'disabled'}`)}${btn('redo', I.redo, 'icon', null, `aria-label="Redo" ${undo.gid === g.id && undo.fut.length ? '' : 'disabled'}`)}</div>
 ${dock(label, skip ? 'skipto' : 'main', s.k === 'need', bustBtn(g, e))}`);
   if (typed !== null) $('typed').value = typed;
   $('tmsg').hidden = !typedMsg; $('tmsg').textContent = typedMsg?.msg || '';
